@@ -1,0 +1,1832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://www.gstatic.com https://gc.zgo.at; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://covers.openlibrary.org https://books.google.com https://*.books.google.com https://books.googleusercontent.com https://*.goatcounter.com; connect-src https://openlibrary.org https://www.googleapis.com https://formsubmit.co https://firestore.googleapis.com https://*.goatcounter.com; base-uri 'self'; form-action 'none'; object-src 'none'">
+<title>Book Buddy — Find your next favorite book!</title>
+<meta name="description" content="A friendly book finder for K–8 readers. Filter by grade, genre, format, and diverse heroes — or take the quiz to get matched with your next favorite book.">
+
+<!-- ─────────────────────────────────────────────────────────────
+     VISITOR STATS (GoatCounter) — OPTIONAL, see README step 3.
+     GitHub Pages does NOT count site visits by itself.
+     1) Make a free account at goatcounter.com
+     2) Replace YOUR-CODE below with your GoatCounter code
+     3) Delete the arrow markers to un-comment the script tag
+──────────────────────────────────────────────────────────────────
+<script data-goatcounter="https://YOUR-CODE.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+─────────────────────────────────────────────────────────────── -->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --paper:#FFFDF6;      /* page background */
+  --ink:#2E2A26;        /* outlines + text */
+  --cherry:#F4534A;     /* crayon red */
+  --sea:#1FA9A0;        /* teal */
+  --sun:#FFC53D;        /* yellow */
+  --grape:#7A5FD0;      /* purple */
+  --sky:#CDEDF0;        /* header wash */
+  --leaf:#6FBF4E;       /* green */
+  --card:#FFFFFF;
+  --muted:#6E655C;
+  --display:"Baloo 2", "Comic Sans MS", cursive;
+  --body:"Nunito", "Segoe UI", system-ui, sans-serif;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:var(--body);
+  background:var(--paper);
+  color:var(--ink);
+  line-height:1.55;
+  background-image:radial-gradient(#EDE6D6 1.1px, transparent 1.1px);
+  background-size:26px 26px;
+}
+img{max-width:100%; display:block;}
+button{font-family:inherit; cursor:pointer;}
+:focus-visible{outline:3px solid var(--grape); outline-offset:2px; border-radius:6px;}
+
+/* ── Header ─────────────────────────────── */
+header{
+  background:var(--sky);
+  border-bottom:3px solid var(--ink);
+  padding:18px 16px 0;
+  text-align:center;
+}
+.logo{
+  font-family:var(--display);
+  font-weight:800;
+  font-size:clamp(1.9rem, 5vw, 2.8rem);
+  letter-spacing:.5px;
+}
+.logo .paint{color:var(--cherry);} 
+.tagline{font-weight:700; color:var(--muted); margin-top:-4px;}
+nav{
+  display:flex; justify-content:center; gap:10px; flex-wrap:wrap;
+  margin-top:14px; transform:translateY(3px);
+}
+.tab{
+  font-family:var(--display); font-weight:700; font-size:1.02rem;
+  background:var(--paper); color:var(--ink);
+  border:3px solid var(--ink); border-bottom:none;
+  border-radius:14px 14px 0 0;
+  padding:9px 18px 7px;
+}
+.tab[aria-selected="true"]{background:var(--sun);}
+.tab:hover{background:#FFE9AF;}
+
+/* ── Layout ─────────────────────────────── */
+main{max-width:1100px; margin:0 auto; padding:26px 16px 60px;}
+.view{display:none;}
+.view.active{display:block; animation:pop-in .25s ease;}
+@keyframes pop-in{from{opacity:0; transform:translateY(8px);} to{opacity:1;}}
+h1,h2,h3{font-family:var(--display); line-height:1.2;}
+.section-title{font-size:1.6rem; margin-bottom:4px;}
+.section-sub{color:var(--muted); font-weight:600; margin-bottom:18px;}
+
+/* ── Filters ────────────────────────────── */
+.toolbar{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;}
+.search{
+  flex:1; min-width:200px;
+  border:3px solid var(--ink); border-radius:12px;
+  padding:9px 14px; font-size:1rem; font-family:var(--body); font-weight:600;
+  background:var(--card);
+}
+.select{
+  border:3px solid var(--ink); border-radius:12px;
+  padding:9px 12px; font-weight:700; background:var(--card); font-family:var(--body);
+}
+.filter-box{
+  background:var(--card);
+  border:3px solid var(--ink); border-radius:16px;
+  box-shadow:5px 6px 0 var(--ink);
+  padding:14px 16px; margin-bottom:22px;
+}
+.filter-row{display:flex; align-items:flex-start; gap:8px; flex-wrap:wrap; padding:7px 0;}
+.filter-row + .filter-row{border-top:2px dashed #E4DCCB;}
+.filter-label{
+  font-family:var(--display); font-weight:700; font-size:.95rem;
+  min-width:120px; padding-top:5px;
+}
+.chips{display:flex; flex-wrap:wrap; gap:7px;}
+.chip{
+  border:2.5px solid var(--ink); border-radius:999px;
+  background:var(--paper); font-weight:800; font-size:.86rem;
+  padding:5px 13px; transition:transform .12s ease;
+}
+.chip:hover{transform:translateY(-2px) rotate(-1deg);}
+.chip[aria-pressed="true"]{color:#fff; background:var(--grape);}
+.chips[data-color="sea"] .chip[aria-pressed="true"]{background:var(--sea);}
+.chips[data-color="cherry"] .chip[aria-pressed="true"]{background:var(--cherry);}
+.chips[data-color="leaf"] .chip[aria-pressed="true"]{background:var(--leaf); color:var(--ink);}
+.chips[data-color="sun"] .chip[aria-pressed="true"]{background:var(--sun); color:var(--ink);}
+.filter-foot{display:flex; justify-content:space-between; align-items:center; gap:10px; padding-top:10px; flex-wrap:wrap;}
+.count-note{font-weight:800;}
+.linkish{background:none; border:none; color:var(--grape); font-weight:800; text-decoration:underline; font-size:.95rem;}
+
+/* ── Book grid ──────────────────────────── */
+.grid{
+  display:grid; gap:20px;
+  grid-template-columns:repeat(auto-fill, minmax(155px, 1fr));
+}
+@media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill, minmax(180px, 1fr));}}
+.book-card{
+  background:var(--card);
+  border:3px solid var(--ink); border-radius:14px;
+  box-shadow:4px 5px 0 var(--ink);
+  padding:10px 10px 12px; text-align:left;
+  transition:transform .15s ease, box-shadow .15s ease;
+  display:flex; flex-direction:column; gap:6px;
+}
+.book-card:nth-child(odd){transform:rotate(-.6deg);}
+.book-card:nth-child(even){transform:rotate(.5deg);}
+.book-card:hover{transform:rotate(0) translateY(-4px); box-shadow:6px 8px 0 var(--ink);}
+.cover{
+  aspect-ratio:2/3; width:100%;
+  border:2.5px solid var(--ink); border-radius:8px;
+  object-fit:cover; background:#F1EADF;
+}
+.cover-fallback{
+  aspect-ratio:2/3; width:100%;
+  border:2.5px solid var(--ink); border-radius:8px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:8px; padding:10px; text-align:center;
+  font-family:var(--display); font-weight:700; font-size:.9rem;
+}
+.cover-fallback span{font-size:2rem;}
+.book-title{font-family:var(--display); font-weight:700; font-size:1rem; line-height:1.25;}
+.book-author{font-size:.83rem; color:var(--muted); font-weight:700;}
+.badges{display:flex; flex-wrap:wrap; gap:5px; margin-top:auto;}
+.badge{
+  font-size:.72rem; font-weight:800;
+  border:2px solid var(--ink); border-radius:999px; padding:1px 8px;
+  background:var(--sky);
+}
+.badge.gold{background:var(--sun);}
+.empty-note{
+  text-align:center; font-weight:800; color:var(--muted);
+  padding:40px 10px; font-size:1.05rem;
+}
+
+/* ── Modal ──────────────────────────────── */
+.overlay{
+  position:fixed; inset:0; background:rgba(46,42,38,.55);
+  display:none; align-items:flex-start; justify-content:center;
+  padding:24px 12px; overflow-y:auto; z-index:50;
+}
+.overlay.open{display:flex;}
+.modal{
+  background:var(--paper); width:min(760px, 100%);
+  border:3px solid var(--ink); border-radius:18px;
+  box-shadow:7px 8px 0 var(--ink);
+  padding:20px; position:relative;
+  animation:pop-in .2s ease;
+}
+.modal-close{
+  position:absolute; top:10px; right:10px;
+  border:3px solid var(--ink); border-radius:10px;
+  background:var(--cherry); color:#fff;
+  font-weight:900; font-size:1rem; width:38px; height:38px;
+}
+.modal-grid{display:grid; grid-template-columns:1fr; gap:18px;}
+@media(min-width:620px){.modal-grid{grid-template-columns:220px 1fr;}}
+.modal .cover, .modal .cover-fallback{max-width:220px; margin:0 auto;}
+.meta-line{font-weight:700; margin:2px 0;}
+.meta-line b{font-family:var(--display);}
+.desc{margin:10px 0 12px; font-weight:600;}
+.tag-row{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;}
+.btn{
+  font-family:var(--display); font-weight:700;
+  border:3px solid var(--ink); border-radius:12px;
+  padding:9px 16px; background:var(--sea); color:#fff;
+  display:inline-block; text-decoration:none; font-size:.98rem;
+}
+.btn.sun{background:var(--sun); color:var(--ink);}
+.btn.grape{background:var(--grape);}
+.btn.ghost{background:var(--paper); color:var(--ink);}
+.btn.sea{background:var(--sea);}
+.btn.cherry{background:var(--cherry);}
+.search-label{font-family:'Baloo 2',cursive; font-size:1.05rem; margin:4px 2px 6px;}
+
+.btn:hover{transform:translateY(-2px);}
+.btn:disabled{opacity:.55; cursor:not-allowed; transform:none;}
+
+/* ── Ratings ────────────────────────────── */
+.ratings{border-top:3px dashed #DCD3C0; margin-top:16px; padding-top:14px;}
+.stars-avg{font-size:1.1rem; font-weight:800;}
+.star-input{display:flex; gap:4px; margin:8px 0;}
+.star-btn{
+  background:none; border:none; font-size:1.9rem; line-height:1;
+  color:#CFC6B6; padding:2px; transition:transform .1s ease;
+}
+.star-btn:hover{transform:scale(1.15);}
+.star-btn.lit{color:var(--sun); text-shadow:1px 1px 0 var(--ink);}
+.review-form textarea, .review-form input[type="text"]{
+  width:100%; border:3px solid var(--ink); border-radius:10px;
+  padding:8px 10px; font-family:var(--body); font-weight:600; font-size:.95rem;
+  background:var(--card); margin-bottom:8px;
+}
+.review-form textarea{min-height:70px; resize:vertical;}
+.tiny-note{font-size:.8rem; color:var(--muted); font-weight:700; margin-bottom:8px;}
+.review{
+  border:2.5px solid var(--ink); border-radius:12px;
+  background:var(--card); padding:8px 12px; margin-top:10px;
+}
+.review .who{font-weight:800; font-size:.85rem;}
+.review .when{color:var(--muted); font-weight:700; font-size:.75rem;}
+.review .stars{color:var(--sun); text-shadow:1px 1px 0 var(--ink); letter-spacing:2px;}
+.notice{
+  border:2.5px dashed var(--grape); border-radius:12px;
+  background:#F3EFFF; padding:8px 12px; font-size:.85rem; font-weight:700;
+  margin-top:10px;
+}
+.flash{font-weight:800; margin-top:8px;}
+.flash.ok{color:#2C7A3F;} .flash.bad{color:#C0392B;}
+
+/* ── Quiz ───────────────────────────────── */
+.quiz-shell{
+  max-width:640px; margin:0 auto; background:var(--card);
+  border:3px solid var(--ink); border-radius:18px;
+  box-shadow:6px 7px 0 var(--ink); padding:24px 20px; text-align:center;
+  position:relative; overflow:hidden;
+}
+.q-progress{display:flex; justify-content:center; gap:8px; margin-bottom:16px;}
+.dot{width:14px; height:14px; border-radius:50%; border:2.5px solid var(--ink); background:var(--paper);}
+.dot.done{background:var(--sun);}
+.dot.now{background:var(--cherry);}
+.q-title{font-size:1.45rem; margin-bottom:16px;}
+.q-options{display:grid; gap:10px; grid-template-columns:1fr;}
+@media(min-width:520px){.q-options{grid-template-columns:1fr 1fr;}}
+.q-opt{
+  border:3px solid var(--ink); border-radius:14px; background:var(--paper);
+  font-family:var(--display); font-weight:700; font-size:1.02rem;
+  padding:14px 10px; transition:transform .12s ease;
+}
+.q-opt:hover{transform:translateY(-3px) rotate(-.5deg); background:var(--sky);}
+.q-opt .big{display:block; font-size:1.7rem; margin-bottom:2px;}
+.q-back{margin-top:14px;}
+.quiz-results h3{font-size:1.5rem; margin-bottom:4px;}
+.confetti{position:absolute; top:-10px; font-size:1.4rem; animation:fall 2.6s ease-in forwards; pointer-events:none;}
+@keyframes fall{to{transform:translateY(120vh) rotate(340deg); opacity:.2;}}
+
+/* ── Contact ────────────────────────────── */
+.contact-grid{display:grid; gap:22px; grid-template-columns:1fr;}
+@media(min-width:760px){.contact-grid{grid-template-columns:1.2fr 1fr;}}
+.panel{
+  background:var(--card); border:3px solid var(--ink); border-radius:16px;
+  box-shadow:5px 6px 0 var(--ink); padding:18px;
+}
+.panel h3{margin-bottom:10px;}
+.contact-form label{font-weight:800; font-size:.9rem; display:block; margin:10px 0 4px;}
+.contact-form input, .contact-form select, .contact-form textarea{
+  width:100%; border:3px solid var(--ink); border-radius:10px;
+  padding:9px 10px; font-family:var(--body); font-weight:600; font-size:.95rem;
+  background:var(--paper);
+}
+.contact-form textarea{min-height:110px; resize:vertical;}
+.grown-ups p{font-size:.9rem; font-weight:600; margin-bottom:9px;}
+.hidden{display:none !important;}
+
+/* ── Footer ─────────────────────────────── */
+footer{
+  border-top:3px solid var(--ink); background:var(--sky);
+  text-align:center; padding:18px 14px; font-size:.85rem; font-weight:700;
+}
+footer a{color:var(--ink);}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation:none !important; transition:none !important;}
+}
+
+/* ── card art (covers load only in the pop-up) ── */
+.card-art{
+  height:74px; border-radius:12px; border:2.5px solid var(--ink);
+  display:flex; align-items:center; justify-content:center;
+  font-size:2.2rem; margin-bottom:10px;
+}
+.cover-loading{
+  width:100%; max-width:220px; aspect-ratio:2/3; margin:0 auto; border-radius:12px;
+  border:2.5px dashed var(--ink); display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:6px; font-size:2rem; background:var(--paper);
+  animation:pulse 1.2s ease-in-out infinite;
+}
+.cover-loading span{font-family:'Nunito',sans-serif; font-size:.8rem; font-weight:800; text-align:center;}
+@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+
+/* ── big library blend ── */
+.live-wrap{margin-top:28px;}
+.live-divider{
+  display:flex; align-items:center; gap:12px; margin:6px 0 18px;
+  font-family:'Baloo 2',cursive; font-size:1.15rem;
+}
+.live-divider::before,.live-divider::after{content:""; flex:1; border-top:3px dashed var(--sea);}
+.live-divider small{font-family:'Nunito',sans-serif; font-size:.8rem; font-weight:800; color:#6b6259;}
+.live-card{border-style:dashed;}
+.badge.sea-badge{background:var(--sea); color:#fff; border-color:var(--ink);}
+.live-status{text-align:center; font-weight:800; color:#6b6259; margin:14px 0;}
+.sentinel{height:2px;}
+
+/* ── "didn't find it?" nudge ── */
+.encourage{
+  margin:22px auto 0; max-width:640px; text-align:center;
+  background:#fff; border:3px solid var(--sea); border-radius:18px;
+  padding:16px 18px; box-shadow:5px 6px 0 var(--ink);
+}
+.encourage p{margin:0 0 10px; font-weight:800;}
+
+/* ── report a book ── */
+.report-wrap{margin-top:12px;}
+.report-btn{color:var(--cherry); font-size:.85rem;}
+.report-form{
+  margin-top:10px; background:#FFF4F3; border:2.5px dashed var(--cherry);
+  border-radius:14px; padding:12px; display:grid; gap:8px; font-size:.9rem;
+}
+.report-form select,.report-form textarea{
+  font-family:'Nunito',sans-serif; font-weight:700; font-size:.9rem;
+  border:2.5px solid var(--ink); border-radius:10px; padding:8px; background:#fff;
+}
+.report-form textarea{min-height:56px; resize:vertical;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">📚 Book <span class="paint">Buddy</span></div>
+  <p class="tagline">Find your next favorite book!</p>
+  <nav role="tablist" aria-label="Site sections">
+    <button class="tab" id="tab-find" role="tab" aria-selected="true" data-view="find">🔍 Find books</button>
+    <button class="tab" id="tab-quiz" role="tab" aria-selected="false" data-view="quiz">✨ Book quiz</button>
+    <button class="tab" id="tab-contact" role="tab" aria-selected="false" data-view="contact">💬 Contact</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ══════════════ FIND BOOKS ══════════════ -->
+  <section class="view active" id="view-find" role="tabpanel" aria-labelledby="tab-find">
+    <h2 class="section-title">Pick your filters, find your book!</h2>
+    <p class="section-sub">Tap the stickers to filter, or type what you&rsquo;re dreaming of. Tap any book to see its cover, read about it, and leave a rating.</p>
+
+    <div class="search-label" id="lbl-search">🔎 Search — or describe your dream book!</div>
+    <div class="toolbar">
+      <input class="search" id="searchBox" type="search" placeholder="example: fantasy, traveling people, picture book" aria-labelledby="lbl-search">
+      <select class="select" id="sortSel" aria-label="Sort books">
+        <option value="az">Sort: A → Z</option>
+        <option value="rated">Sort: Top rated</option>
+      </select>
+    </div>
+
+    <div class="filter-box">
+      <div class="filter-row">
+        <span class="filter-label" id="lbl-grade">🎒 Grade</span>
+        <div class="chips" data-color="sun" id="chips-grade" role="group" aria-labelledby="lbl-grade"></div>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label" id="lbl-format">📖 Book type</span>
+        <div class="chips" data-color="sea" id="chips-format" role="group" aria-labelledby="lbl-format"></div>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label" id="lbl-genre">🎭 Genre</span>
+        <div class="chips" data-color="cherry" id="chips-genre" role="group" aria-labelledby="lbl-genre"></div>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label" id="lbl-culture">🌍 Heroes &amp; cultures</span>
+        <div class="chips" id="chips-culture" role="group" aria-labelledby="lbl-culture"></div>
+      </div>
+      <div class="filter-foot">
+        <span class="count-note" id="countNote" aria-live="polite"></span>
+        <button class="linkish" id="clearBtn">Clear all filters</button>
+      </div>
+    </div>
+
+    <div class="grid" id="bookGrid"></div>
+    <div id="gridSentinel" class="sentinel hidden" aria-hidden="true"></div>
+    <button class="btn ghost hidden" id="gridMoreBtn">Show more books ⬇</button>
+    <p class="empty-note hidden" id="emptyNote">😢 Nothing on our shelf matches yet — try different words, or scroll down to see what the big library found!</p>
+
+    <div class="encourage hidden" id="encourageBox">
+      <p id="encourageText"></p>
+      <button class="btn sea" id="hugeLibBtn">🔎 Search the huge library collection</button>
+    </div>
+
+    <section class="live-wrap hidden" id="liveWrap" aria-label="More books from the big online library">
+      <div class="live-divider"><span>✨ More from the big library <small>(millions of books, searched live)</small></span></div>
+      <div class="grid" id="liveGrid"></div>
+      <p class="live-status" id="liveStatus" aria-live="polite"></p>
+      <button class="btn ghost hidden" id="liveMoreBtn">Load more from the library ⬇</button>
+      <div id="liveSentinel" class="sentinel" aria-hidden="true"></div>
+    </section>
+  </section>
+
+  <!-- ══════════════ QUIZ ══════════════ -->
+  <section class="view" id="view-quiz" role="tabpanel" aria-labelledby="tab-quiz">
+    <h2 class="section-title" style="text-align:center">Don't know what to read? 🤔</h2>
+    <p class="section-sub" style="text-align:center">Answer a few fun questions and we'll match you with books!</p>
+    <div class="quiz-shell" id="quizShell"></div>
+  </section>
+
+  <!-- ══════════════ CONTACT ══════════════ -->
+  <section class="view" id="view-contact" role="tabpanel" aria-labelledby="tab-contact">
+    <h2 class="section-title">Say hello! 👋</h2>
+    <p class="section-sub">Ask a question, share what you think of the site, or suggest a book we should add.</p>
+
+    <div class="contact-grid">
+      <div class="panel">
+        <h3>Send a message</h3>
+        <form class="contact-form" id="contactForm" novalidate>
+          <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+          <label for="cName">Your name (optional)</label>
+          <input id="cName" name="name" type="text" maxlength="60" placeholder="A nickname is fine!">
+          <label for="cEmail">Your email (optional — only if you'd like a reply)</label>
+          <input id="cEmail" name="email" type="email" maxlength="120" placeholder="name@example.com">
+          <label for="cTopic">What's this about?</label>
+          <select id="cTopic" name="topic">
+            <option>Question</option>
+            <option>Website feedback</option>
+            <option>Book suggestion</option>
+            <option>Something else</option>
+          </select>
+          <label for="cMsg">Your message</label>
+          <textarea id="cMsg" name="message" maxlength="1000" required placeholder="Type your message here…"></textarea>
+          <p class="tiny-note">Please don't include personal info like your address, school, or phone number.</p>
+          <button class="btn grape" type="submit" id="contactSend">Send message ✉️</button>
+          <p class="flash" id="contactFlash" role="status"></p>
+        </form>
+      </div>
+
+      <div class="panel grown-ups">
+        <h3>For grown-ups 🧑‍🏫</h3>
+        <p><b>What this site is:</b> a free, hand-picked book finder for kids in grades K–8, chosen to be age-appropriate (no graphic violence or adult content).</p>
+        <p><b>Privacy:</b> no accounts and no sign-ups. Ratings and comments are anonymous — please remind young readers not to post personal information.</p>
+        <p><b>Where the info comes from:</b> book titles and authors are simple facts; the short descriptions were written for this site; cover images load from the free <a href="https://openlibrary.org" target="_blank" rel="noopener">Open Library</a> Covers API.</p>
+        <p><b>The "big library" results:</b> searches can also show live results from the free <a href="https://books.google.com" target="_blank" rel="noopener">Google Books</a> catalog, filtered to children's categories with mature-rated titles removed. Those books aren't hand-picked, so we label them clearly and suggest previewing first — and every book has a 🚩 report button if something slips through.</p>
+        <p><b>Not affiliated:</b> this site isn't connected to any publisher or bookstore. Links go to Open Library and Google Books so you can find and preview books, ideally at your local library.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ══════════════ BOOK POP-UP ══════════════ -->
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button class="modal-close" id="modalClose" aria-label="Close book details">✕</button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<footer>
+  <p>Made with 📚 by <span id="ownerName"></span> · Covers &amp; library links courtesy of <a href="https://openlibrary.org/dev/docs/api/covers" target="_blank" rel="noopener">Open Library</a> and <a href="https://books.google.com" target="_blank" rel="noopener">Google Books</a></p>
+  <p>This site collects no personal information. Be kind in the comments! 💛</p>
+</footer>
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   ★ SITE SETUP — the only things you need to edit are right here ★
+   Full instructions for every setting are in README.md
+═══════════════════════════════════════════════════════════════ */
+const CONFIG = {
+  siteOwner: "Your Name",                      // shows in the footer
+
+  // CONTACT FORM (README step 4): replace with your real email,
+  // then submit the form once and click the confirmation email
+  // that FormSubmit sends you.
+  contactEmail: "your-email@example.com",
+
+  // SHARED RATINGS & COMMENTS (README step 5): paste your Firebase
+  // web-app config here. Until you do, ratings save only on each
+  // visitor's own device.
+  firebase: {
+    apiKey: "",
+    authDomain: "",
+    projectId: "",
+  },
+
+  // THE BIG LIBRARY (live search of millions of kids' books via the
+  // free Google Books API). Set to false to show only your own shelf.
+  liveLibrary: true,
+
+  // Words that block a comment from being posted (add your own):
+  blockedWords: ["stupid","dumb","idiot","hate you","shut up","ugly","loser",
+    "kill","butt","poop","fart","crap","sucks","damn","hell","sexy","drugs"]
+};
+
+/* ── Filter labels (edit or add — keys must match the books below) ── */
+const GRADE_LABELS  = { "K-2":"K–2", "3-5":"3–5", "6-8":"6–8" };
+const FORMAT_LABELS = { picture:"🖼️ Picture book", graphic:"🎨 Graphic novel", chapter:"📗 Chapter book", novel:"📚 Novel" };
+const GENRE_LABELS  = { fantasy:"Fantasy", scifi:"Sci-fi", adventure:"Adventure", humor:"Funny", realistic:"Real life",
+  mystery:"Mystery", historical:"History", sports:"Sports", animals:"Animals", nonfiction:"True stories", verse:"Poems & verse" };
+const CULTURE_LABELS = { black:"Black heroes", latino:"Latino heroes", chinese:"Chinese culture", korean:"Korean culture",
+  japanese:"Japanese culture", southasian:"South Asian culture", vietnamese:"Vietnamese culture",
+  middleeastern:"Middle Eastern culture", native:"Native American culture", african:"African culture", filipino:"Filipino culture", disability:"Disability heroes" };
+
+/* ═══════════════════════════════════════════════════════════════
+   THE BOOKSHELF — add as many books as you like! Copy any block
+   and change the details. Field guide:
+   id: unique short name (no spaces)     f: picture / graphic / chapter / novel
+   g: grade bands it fits                gen: genres (see GENRE_LABELS keys)
+   cul: culture tags (or [])             set: space / magic / past / city / nature / school
+   hero: animal / kid / powers / robot / athlete / scientist
+   kw: hidden search words for the "dream book" search (girl, dragons…)
+   isbn: OPTIONAL 13-digit ISBN. With it, the cover loads instantly;
+         without it, the site looks the cover up by title + author.
+═══════════════════════════════════════════════════════════════ */
+const BOOKS = [
+/* ——— Picture books (K–2) ——— */
+{id:"last-stop", t:"Last Stop on Market Street", a:"Matt de la Peña", f:"picture", g:["K-2"], ages:"5–8",
+ gen:["realistic"], cul:["black","latino"], set:["city"], hero:["kid"], kw:"boy grandma bus city kindness", isbn:"9780399257742",
+ d:"CJ and his nana ride the bus across town after church, and every stop shows him how much beauty hides in ordinary places. A warm story about gratitude and seeing your city with fresh eyes."},
+{id:"dreamers", t:"Dreamers", a:"Yuyi Morales", f:"picture", g:["K-2"], ages:"4–8",
+ gen:["realistic","nonfiction"], cul:["latino"], set:["city"], hero:["kid"], kw:"immigrant family library mexico hope", isbn:"9780823440559",
+ d:"A mother and her baby arrive in a new country and discover the public library, where books help them find their voice. Based on the author's own journey from Mexico."},
+{id:"mooncake", t:"A Big Mooncake for Little Star", a:"Grace Lin", f:"picture", g:["K-2"], ages:"4–7",
+ gen:["fantasy"], cul:["chinese"], set:["magic"], hero:["kid"], kw:"girl moon baking family night", isbn:"9780316404488",
+ d:"Little Star can't resist nibbling the giant mooncake she baked with her mama — and her midnight snacking explains why the moon changes shape. A cozy bedtime tale."},
+{id:"bilal-daal", t:"Bilal Cooks Daal", a:"Aisha Saeed", f:"picture", g:["K-2"], ages:"4–8",
+ gen:["realistic"], cul:["southasian"], set:["city"], hero:["kid"], kw:"boy food cooking friends family", isbn:"9781534418103",
+ d:"Bilal is excited to share his favorite dish with his friends, but daal takes all day to cook! A tasty story about patience, friendship, and being proud of your family's food."},
+{id:"omu", t:"Thank You, Omu!", a:"Oge Mora", f:"picture", g:["K-2"], ages:"4–8",
+ gen:["realistic"], cul:["black","african"], set:["city"], hero:["kid"], kw:"stew food sharing neighborhood kindness", isbn:"9780316431248",
+ d:"The delicious smell of Omu's thick red stew drifts through the neighborhood, and everyone comes knocking. A joyful story about sharing and community."},
+{id:"name-jar", t:"The Name Jar", a:"Yangsook Choi", f:"picture", g:["K-2"], ages:"5–8",
+ gen:["realistic"], cul:["korean"], set:["school"], hero:["kid"], kw:"girl new kid name korea immigrant school", isbn:"9780440417996",
+ d:"New at school, Unhei wonders if she should pick an easier American name — until her classmates help her see how special her Korean name really is."},
+{id:"jabari", t:"Jabari Jumps", a:"Gaia Cornwall", f:"picture", g:["K-2"], ages:"4–7",
+ gen:["realistic"], cul:["black"], set:["city"], hero:["kid"], kw:"boy brave swimming pool dad", isbn:"9780763678388",
+ d:"Jabari is definitely ready to jump off the diving board… probably… maybe. A gentle, funny story about being brave with a little help from Dad."},
+{id:"snowy-day", t:"The Snowy Day", a:"Ezra Jack Keats", f:"picture", g:["K-2"], ages:"3–7",
+ gen:["realistic"], cul:["black"], set:["city"], hero:["kid"], kw:"boy snow winter city play", isbn:"9780670654000",
+ d:"Peter wakes up to a city covered in snow and spends the day crunching, sliding, and making snow angels. A classic celebration of winter wonder."},
+{id:"fry-bread", t:"Fry Bread: A Native American Family Story", a:"Kevin Noble Maillard", f:"picture", g:["K-2"], ages:"4–8",
+ gen:["realistic","nonfiction"], cul:["native"], set:["city"], hero:["kid"], kw:"family food tradition together", isbn:"9781626727465",
+ d:"Round like the sun and shared by everyone — fry bread is food, family, and history all at once. A warm look at a beloved Native American tradition."},
+{id:"water-protectors", t:"We Are Water Protectors", a:"Carole Lindstrom", f:"picture", g:["K-2"], ages:"4–8",
+ gen:["realistic","verse"], cul:["native"], set:["nature"], hero:["kid"], kw:"girl water earth nature courage", isbn:"9781250203557",
+ d:"When a black snake threatens her people's water, a young girl stands up to protect the rivers and the earth. Bold art and a powerful message."},
+{id:"eyes-kiss", t:"Eyes That Kiss in the Corners", a:"Joanna Ho", f:"picture", g:["K-2"], ages:"4–8",
+ gen:["realistic"], cul:["chinese"], set:["city"], hero:["kid"], kw:"girl family love beautiful", isbn:"9780062915627",
+ d:"A girl notices her eyes look different from some of her friends' — and just like her mama's, her amah's, and her little sister's. A glowing story about loving who you are."},
+{id:"hair-love", t:"Hair Love", a:"Matthew A. Cherry", f:"picture", g:["K-2"], ages:"4–8",
+ gen:["realistic","humor"], cul:["black"], set:["city"], hero:["kid"], kw:"girl dad hair family", isbn:"9780525553366",
+ d:"Zuri's hair has a mind of its own, and today Daddy is on styling duty for a very special occasion. Funny, sweet, and full of heart."},
+{id:"tamales", t:"Too Many Tamales", a:"Gary Soto", f:"picture", g:["K-2"], ages:"4–8",
+ gen:["realistic","humor"], cul:["latino"], set:["city"], hero:["kid"], kw:"girl christmas food family ring", isbn:"9780698114128",
+ d:"Maria tries on her mother's ring while making tamales on Christmas Eve — and then it disappears into the dough! Now she and her cousins must eat their way to the truth."},
+{id:"grandfather", t:"Grandfather's Journey", a:"Allen Say", f:"picture", g:["K-2","3-5"], ages:"5–9",
+ gen:["realistic","historical"], cul:["japanese"], set:["past"], hero:["kid"], kw:"journey ocean immigrant family japan", isbn:"9780395570357",
+ d:"A grandson retells his grandfather's travels between Japan and America, and how both places felt like home. Quiet, beautiful, and true."},
+{id:"ada-twist", t:"Ada Twist, Scientist", a:"Andrea Beaty", f:"picture", g:["K-2"], ages:"4–8",
+ gen:["realistic","humor"], cul:["black"], set:["school"], hero:["scientist","kid"], kw:"girl science questions experiments", isbn:"9781419721373",
+ d:"Ada has a question for absolutely everything — especially that mysterious stinky smell. A rhyming romp about curiosity and never giving up on an experiment."},
+{id:"dragons-tacos", t:"Dragons Love Tacos", a:"Adam Rubin", f:"picture", g:["K-2"], ages:"3–7",
+ gen:["humor","fantasy"], cul:[], set:["magic"], hero:["animal"], kw:"dragons tacos party silly food", isbn:"9780803736801",
+ d:"Dragons love tacos more than anything… but whatever you do, do NOT serve them spicy salsa. A silly, snort-laughing party of a book."},
+{id:"wild-things", t:"Where the Wild Things Are", a:"Maurice Sendak", f:"picture", g:["K-2"], ages:"4–8",
+ gen:["fantasy","adventure"], cul:[], set:["magic"], hero:["kid"], kw:"boy monsters imagination wild journey", isbn:"9780060254926",
+ d:"Sent to bed without supper, Max sails to the land of the Wild Things and becomes their king. The classic adventure about big feelings and coming home."},
+{id:"alma", t:"Alma and How She Got Her Name", a:"Juana Martinez-Neal", f:"picture", g:["K-2"], ages:"4–8",
+ gen:["realistic"], cul:["latino"], set:["past"], hero:["kid"], kw:"girl name family history", isbn:"9780763693558",
+ d:"Alma Sofia Esperanza José Pura Candela thinks her name is way too long — until Daddy tells the story of each person she's named after."},
+{id:"interstellar-c", t:"Interstellar Cinderella", a:"Deborah Underwood", f:"picture", g:["K-2"], ages:"4–8",
+ gen:["scifi","humor"], cul:[], set:["space"], hero:["kid","scientist"], kw:"girl space rockets fairy tale fixing", isbn:"9781452125329",
+ d:"This Cinderella doesn't want a prince — she wants to fix rocket ships! A zippy rhyming fairy tale set in outer space."},
+
+/* ——— Early chapter books ——— */
+{id:"juana-lucas", t:"Juana & Lucas", a:"Juana Medina", f:"chapter", g:["K-2","3-5"], ages:"6–9",
+ gen:["realistic","humor"], cul:["latino"], set:["city","school"], hero:["kid","animal"], kw:"girl dog school language colombia", isbn:"9780763672089",
+ d:"Juana loves Bogotá, drawing, and her dog Lucas — but learning English? No thank you! A funny, big-hearted story straight from Colombia."},
+{id:"jasmine-mochi", t:"Jasmine Toguchi, Mochi Queen", a:"Debbi Michiko Florence", f:"chapter", g:["K-2","3-5"], ages:"6–9",
+ gen:["realistic"], cul:["japanese"], set:["city"], hero:["kid"], kw:"girl food family tradition japan", isbn:"9780374304102",
+ d:"Jasmine is tired of being too little for everything, so this year she's determined to help pound mochi for New Year's — a job usually for the boys."},
+{id:"stella-diaz", t:"Stella Díaz Has Something to Say", a:"Angela Domínguez", f:"chapter", g:["3-5"], ages:"7–10",
+ gen:["realistic"], cul:["latino"], set:["school"], hero:["kid"], kw:"girl shy school speaking fish", isbn:"9781626728585",
+ d:"Shy Stella mixes up her Spanish and English when she's nervous, which is a problem when a big class presentation looms. A sweet story about finding your voice."},
+{id:"mth-dinosaurs", t:"Magic Tree House: Dinosaurs Before Dark", a:"Mary Pope Osborne", f:"chapter", g:["K-2","3-5"], ages:"6–9",
+ gen:["adventure","fantasy"], cul:[], set:["past","magic"], hero:["kid"], kw:"time travel dinosaurs magic treehouse brother sister", isbn:"9780679824114",
+ d:"Jack and Annie discover a tree house stacked with books — and it whisks them all the way back to the time of dinosaurs. The adventure that starts it all."},
+{id:"zoey-dragons", t:"Zoey and Sassafras: Dragons and Marshmallows", a:"Asia Citro", f:"chapter", g:["K-2","3-5"], ages:"6–9",
+ gen:["fantasy","scifi"], cul:["black"], set:["nature","magic"], hero:["scientist","kid","animal"], kw:"girl science magic creatures pets", isbn:"9781943147090",
+ d:"Zoey can see magical creatures, and when a sick baby dragon shows up, she uses real science experiments to help him. Magic plus the scientific method!"},
+{id:"dragon-masters", t:"Dragon Masters: Rise of the Earth Dragon", a:"Tracey West", f:"chapter", g:["K-2","3-5"], ages:"6–9",
+ gen:["fantasy","adventure"], cul:[], set:["magic"], hero:["powers","kid"], kw:"boy dragons magic kingdom training", isbn:"9780545646239",
+ d:"Farm boy Drake is whisked to the castle to train as a Dragon Master — if he can figure out his dragon's hidden powers first."},
+{id:"narwhal", t:"Narwhal: Unicorn of the Sea", a:"Ben Clanton", f:"graphic", g:["K-2","3-5"], ages:"6–9",
+ gen:["humor","animals"], cul:[], set:["nature"], hero:["animal"], kw:"silly ocean friends jokes", isbn:"9781101918265",
+ d:"Narwhal is a happy-go-lucky sea unicorn and Jelly is a no-nonsense jellyfish, and together they're the silliest best friends in the ocean."},
+
+/* ——— Graphic novels ——— */
+{id:"dog-man", t:"Dog Man", a:"Dav Pilkey", f:"graphic", g:["K-2","3-5"], ages:"7–10",
+ gen:["humor","adventure"], cul:[], set:["city"], hero:["animal"], kw:"dog police silly jokes comics", isbn:"9780545581608",
+ d:"Half dog, half cop, all hero! Dog Man sniffs out crime and chews on the evidence in this laugh-out-loud comic from the creator of Captain Underpants."},
+{id:"new-kid", t:"New Kid", a:"Jerry Craft", f:"graphic", g:["3-5","6-8"], ages:"9–13",
+ gen:["realistic","humor"], cul:["black"], set:["school","city"], hero:["kid"], kw:"boy new kid school art friends fitting in", isbn:"9780062691194",
+ d:"Jordan would rather go to art school, but instead he's starting seventh grade at a fancy academy where almost nobody looks like him. Funny, honest, and award-winning."},
+{id:"el-deafo", t:"El Deafo", a:"Cece Bell", f:"graphic", g:["3-5","6-8"], ages:"8–12",
+ gen:["realistic","humor"], cul:["disability"], set:["school"], hero:["kid","powers"], kw:"girl deaf school friends superhero", isbn:"9781419710209",
+ d:"Cece's giant hearing aid lets her hear her teacher anywhere in the school — basically a superpower! A funny, true-ish story about finding real friends."},
+{id:"smile", t:"Smile", a:"Raina Telgemeier", f:"graphic", g:["3-5","6-8"], ages:"9–13",
+ gen:["realistic","humor"], cul:[], set:["school"], hero:["kid"], kw:"girl teeth braces school growing up", isbn:"9780545132060",
+ d:"Raina trips and knocks out her two front teeth, kicking off years of braces, surgery, and very awkward middle school moments. A true story that totally gets it."},
+{id:"ghosts-raina", t:"Ghosts", a:"Raina Telgemeier", f:"graphic", g:["3-5","6-8"], ages:"9–13",
+ gen:["realistic","fantasy"], cul:["latino","disability"], set:["city","magic"], hero:["kid"], kw:"sisters ghosts moving family holiday", isbn:"9780545540629",
+ d:"Cat's family moves to a foggy seaside town for her little sister's health — a town where, people say, the ghosts are friendly. A moving story wrapped around Día de los Muertos."},
+{id:"amulet", t:"Amulet: The Stonekeeper", a:"Kazu Kibuishi", f:"graphic", g:["3-5","6-8"], ages:"8–12",
+ gen:["fantasy","adventure"], cul:[], set:["magic"], hero:["kid","powers"], kw:"girl brother magic monsters quest", isbn:"9780439846813",
+ d:"After moving into their great-grandfather's mysterious house, Emily finds a powerful amulet — and must rescue her mom in a strange underground world."},
+{id:"zita", t:"Zita the Spacegirl", a:"Ben Hatke", f:"graphic", g:["3-5"], ages:"8–12",
+ gen:["scifi","adventure"], cul:[], set:["space"], hero:["kid"], kw:"girl space aliens friends brave", isbn:"9781596434462",
+ d:"When a mysterious button zaps her best friend to another planet, Zita pushes it too — and becomes an accidental space hero among aliens and robots."},
+{id:"hilo", t:"Hilo: The Boy Who Crashed to Earth", a:"Judd Winick", f:"graphic", g:["3-5"], ages:"8–12",
+ gen:["scifi","humor"], cul:[], set:["space","school"], hero:["robot","kid"], kw:"boy robot space friends funny", isbn:"9780385386173",
+ d:"A silver-haired boy falls from the sky wearing nothing but shiny underpants and remembering nothing at all. Turns out Hilo might just save the world. OUTSTANDING!"},
+{id:"pashmina", t:"Pashmina", a:"Nidhi Chanani", f:"graphic", g:["3-5","6-8"], ages:"9–13",
+ gen:["realistic","fantasy"], cul:["southasian"], set:["city","magic"], hero:["kid"], kw:"girl india family secret magic", isbn:"9781626720879",
+ d:"Priyanka finds a magical shawl that shows her a dazzling India she's never visited — but is it the real one? A gorgeous story about family secrets and two homes."},
+
+/* ——— Novels (grades 3–5) ——— */
+{id:"front-desk", t:"Front Desk", a:"Kelly Yang", f:"novel", g:["3-5","6-8"], ages:"8–12",
+ gen:["realistic"], cul:["chinese"], set:["city"], hero:["kid"], kw:"girl hotel immigrant family brave", isbn:"9781338157826",
+ d:"Ten-year-old Mia runs the front desk of the motel her immigrant parents manage, hiding secrets and dreaming of becoming a writer. Based on the author's childhood."},
+{id:"wild-robot", t:"The Wild Robot", a:"Peter Brown", f:"novel", g:["3-5"], ages:"8–12",
+ gen:["scifi","adventure","animals"], cul:[], set:["nature"], hero:["robot","animal"], kw:"robot island nature animals survival kindness", isbn:"9780316381994",
+ d:"Robot Roz washes ashore on a wild island and must learn from the animals to survive — even adopting an orphaned gosling. Can a robot ever truly belong in nature?"},
+{id:"wonder", t:"Wonder", a:"R.J. Palacio", f:"novel", g:["3-5","6-8"], ages:"8–13",
+ gen:["realistic"], cul:["disability"], set:["school"], hero:["kid"], kw:"boy school kindness friends brave face", isbn:"9780375869020",
+ d:"Auggie was born with a facial difference and is about to attend school for the very first time — fifth grade. A story about courage and choosing kind."},
+{id:"charlottes-web", t:"Charlotte's Web", a:"E.B. White", f:"novel", g:["3-5"], ages:"7–11",
+ gen:["animals"], cul:[], set:["nature"], hero:["animal"], kw:"pig spider farm friendship animals", isbn:"9780064400558",
+ d:"Wilbur the pig is destined for the dinner table until a clever spider named Charlotte spins a plan to save him. The all-time classic about friendship."},
+{id:"ivan", t:"The One and Only Ivan", a:"Katherine Applegate", f:"novel", g:["3-5"], ages:"8–12",
+ gen:["animals","realistic"], cul:[], set:["city"], hero:["animal"], kw:"gorilla animals friendship promise art", isbn:"9780061992254",
+ d:"Ivan the gorilla has lived in a shopping-mall cage for years — until baby elephant Ruby arrives and he makes a promise that changes everything. Inspired by a true story."},
+{id:"esperanza", t:"Esperanza Rising", a:"Pam Muñoz Ryan", f:"novel", g:["3-5","6-8"], ages:"9–13",
+ gen:["historical","realistic"], cul:["latino"], set:["past"], hero:["kid"], kw:"girl mexico immigrant farm family", isbn:"9780439120425",
+ d:"Esperanza lives like a princess on her family's ranch in Mexico — until tragedy forces her to start over as a farm worker in California during the Great Depression."},
+{id:"mountain-moon", t:"Where the Mountain Meets the Moon", a:"Grace Lin", f:"novel", g:["3-5"], ages:"8–12",
+ gen:["fantasy","adventure"], cul:["chinese"], set:["magic"], hero:["kid","animal"], kw:"girl journey dragon fortune folk tale china", isbn:"9780316038638",
+ d:"Minli sets off with a talking dragon to find the Old Man of the Moon and change her family's fortune. A quest woven from Chinese folktales, with gorgeous surprises."},
+{id:"percy", t:"Percy Jackson: The Lightning Thief", a:"Rick Riordan", f:"novel", g:["3-5","6-8"], ages:"9–13",
+ gen:["fantasy","adventure","humor"], cul:[], set:["magic"], hero:["powers","kid"], kw:"boy greek gods myths monsters quest powers", isbn:"9780786838653",
+ d:"Percy just found out he's the son of a Greek god — and someone thinks he stole Zeus's lightning bolt. Monsters, quests, and jokes at 100 miles per hour."},
+{id:"harry-potter", t:"Harry Potter and the Sorcerer's Stone", a:"J.K. Rowling", f:"novel", g:["3-5","6-8"], ages:"8–13",
+ gen:["fantasy","adventure"], cul:[], set:["magic","school"], hero:["powers","kid"], kw:"boy wizard magic school friends", isbn:"9780590353427",
+ d:"On his eleventh birthday, Harry learns he's a wizard with a place waiting at Hogwarts School of Witchcraft and Wizardry. The letter that launched a legend."},
+{id:"amari", t:"Amari and the Night Brothers", a:"B.B. Alston", f:"novel", g:["3-5","6-8"], ages:"9–13",
+ gen:["fantasy","adventure","mystery"], cul:["black"], set:["magic"], hero:["powers","kid"], kw:"girl magic supernatural missing brother", isbn:"9780062975164",
+ d:"Amari's missing brother leaves her a ticket into the secret Bureau of Supernatural Affairs, where she'll compete with kids who've known magic their whole lives."},
+{id:"aru-shah", t:"Aru Shah and the End of Time", a:"Roshani Chokshi", f:"novel", g:["3-5","6-8"], ages:"9–13",
+ gen:["fantasy","adventure","humor"], cul:["southasian"], set:["magic"], hero:["powers","kid"], kw:"girl india gods myths quest sisters", isbn:"9781368012348",
+ d:"Aru lights a cursed lamp in her mom's museum and accidentally frees an ancient demon — turns out she's a reincarnated hero from Hindu legend. Oops."},
+{id:"trap-tiger", t:"When You Trap a Tiger", a:"Tae Keller", f:"novel", g:["3-5","6-8"], ages:"9–13",
+ gen:["fantasy","realistic"], cul:["korean"], set:["magic","city"], hero:["kid"], kw:"girl tiger grandmother korea stories magic", isbn:"9781524715700",
+ d:"When Lily's family moves in with her sick grandmother, a magical tiger straight out of Halmoni's Korean folktales appears with a dangerous deal."},
+{id:"zoe-washington", t:"From the Desk of Zoe Washington", a:"Janae Marks", f:"novel", g:["3-5","6-8"], ages:"9–13",
+ gen:["mystery","realistic"], cul:["black"], set:["city"], hero:["kid"], kw:"girl baking justice letters mystery", isbn:"9780062875853",
+ d:"Future star baker Zoe gets a letter from the father she's never met — who's in prison for a crime he says he didn't commit. Can she find the truth?"},
+
+/* ——— Novels (grades 6–8) ——— */
+{id:"cuentista", t:"The Last Cuentista", a:"Donna Barba Higuera", f:"novel", g:["6-8"], ages:"10–14",
+ gen:["scifi","adventure"], cul:["latino"], set:["space"], hero:["kid"], kw:"girl space stories memory future", isbn:"9781646140893",
+ d:"Earth is ending, and Petra's ship carries humanity to a new planet — but she wakes to find everyone's memories erased except hers. Only her abuela's stories remain."},
+{id:"crossover", t:"The Crossover", a:"Kwame Alexander", f:"novel", g:["6-8"], ages:"10–14",
+ gen:["sports","verse","realistic"], cul:["black"], set:["school"], hero:["athlete","kid"], kw:"boy twins basketball family rhymes", isbn:"9780544107717",
+ d:"Twin brothers Josh and JB rule the basketball court until a new girl — and family trouble — threaten to split them apart. A novel that bounces in verse."},
+{id:"ghost-reynolds", t:"Ghost", a:"Jason Reynolds", f:"novel", g:["6-8"], ages:"10–14",
+ gen:["sports","realistic"], cul:["black"], set:["city","school"], hero:["athlete","kid"], kw:"boy running track team coach", isbn:"9781481450157",
+ d:"Castle 'Ghost' Cranshaw has been running from his past for years — then an Olympic-medalist coach spots his raw speed and offers him a spot on an elite track team."},
+{id:"holes", t:"Holes", a:"Louis Sachar", f:"novel", g:["6-8"], ages:"10–14",
+ gen:["mystery","adventure","humor"], cul:[], set:["nature"], hero:["kid"], kw:"boy camp desert digging mystery curse", isbn:"9780440414803",
+ d:"Stanley Yelnats is sent to a desert camp where boys dig holes all day, every day. But the warden isn't building character — she's looking for something buried."},
+{id:"hatchet", t:"Hatchet", a:"Gary Paulsen", f:"novel", g:["6-8"], ages:"11–14",
+ gen:["adventure"], cul:[], set:["nature"], hero:["kid"], kw:"boy plane crash survival wilderness alone", isbn:"9781416936473",
+ d:"After a plane crash leaves him alone in the Canadian wilderness, thirteen-year-old Brian must survive with nothing but a hatchet and his own wits."},
+{id:"inside-out", t:"Inside Out and Back Again", a:"Thanhhà Lại", f:"novel", g:["6-8"], ages:"10–14",
+ gen:["historical","verse","realistic"], cul:["vietnamese"], set:["past"], hero:["kid"], kw:"girl vietnam war refugee new home", isbn:"9780061962783",
+ d:"Hà flees Saigon with her family in 1975 and starts over in Alabama, where everything — even the food — feels upside down. A moving story told in spare, beautiful poems."},
+{id:"other-words", t:"Other Words for Home", a:"Jasmine Warga", f:"novel", g:["6-8"], ages:"10–14",
+ gen:["realistic","verse"], cul:["middleeastern"], set:["city","school"], hero:["kid"], kw:"girl syria moving america refugee hope", isbn:"9780062747808",
+ d:"Jude leaves Syria for Cincinnati, where she juggles a new language, a new school, and big dreams of the stage. A hopeful novel in verse about belonging."},
+{id:"brown-girl", t:"Brown Girl Dreaming", a:"Jacqueline Woodson", f:"novel", g:["6-8"], ages:"10–14",
+ gen:["nonfiction","verse","historical"], cul:["black"], set:["past"], hero:["kid"], kw:"girl memoir childhood writing dreams", isbn:"9780399252518",
+ d:"The award-winning author tells her own childhood — growing up Black in South Carolina and Brooklyn in the 1960s and 70s — in luminous poems."},
+{id:"amina", t:"Amina's Voice", a:"Hena Khan", f:"novel", g:["3-5","6-8"], ages:"9–13",
+ gen:["realistic"], cul:["southasian"], set:["school","city"], hero:["kid"], kw:"girl voice singing pakistan school friends", isbn:"9781481492065",
+ d:"Amina has a beautiful singing voice but serious stage fright — and middle school keeps changing the rules on her. A warm story about faith, friendship, and speaking up."},
+{id:"number-stars", t:"Number the Stars", a:"Lois Lowry", f:"novel", g:["3-5","6-8"], ages:"9–13",
+ gen:["historical"], cul:[], set:["past"], hero:["kid"], kw:"girl denmark war courage rescue", isbn:"9780547577098",
+ d:"In Nazi-occupied Denmark, ten-year-old Annemarie's family helps hide her Jewish best friend. A story of quiet, everyday bravery during World War II."},
+{id:"hidden-figures", t:"Hidden Figures (Young Readers' Edition)", a:"Margot Lee Shetterly", f:"novel", g:["3-5","6-8"], ages:"9–13",
+ gen:["nonfiction","historical"], cul:["black"], set:["past","space"], hero:["scientist"], kw:"women math nasa space justice", isbn:"9780062662378",
+ d:"The true story of the brilliant Black women mathematicians whose calculations helped NASA send astronauts into space — while fighting for a seat at the table."},
+{id:"harnessed-wind", t:"The Boy Who Harnessed the Wind (Young Readers' Edition)", a:"William Kamkwamba", f:"novel", g:["3-5","6-8"], ages:"9–13",
+ gen:["nonfiction"], cul:["african"], set:["nature"], hero:["scientist","kid"], kw:"boy windmill invention africa electricity", isbn:"9780147510426",
+ d:"When drought hits his village in Malawi, fourteen-year-old William builds a working windmill from junkyard scraps to bring electricity and water. A true story."}
+,
+/* ——— More picture books (K–2) ——— */
+{id:"giraffes-dance", t:"Giraffes Can't Dance", a:"Giles Andreae", f:"picture", g:["K-2"], ages:"3–7", gen:["animals","humor","verse"], cul:[], set:["nature"], hero:["animal"], kw:"dance jungle confidence rhyme music", d:"Gerald the giraffe is too clumsy for the great Jungle Dance — until a cricket helps him find his own song. A bouncy rhyming story about dancing to your own beat."},
+{id:"grumpy-monkey", t:"Grumpy Monkey", a:"Suzanne Lang", f:"picture", g:["K-2"], ages:"3–7", gen:["animals","humor"], cul:[], set:["nature"], hero:["animal"], kw:"feelings grumpy jungle funny", d:"Jim Panzee wakes up grumpy on a beautiful day, and nothing his friends suggest helps. A funny reminder that it's okay to feel your feelings for a while."},
+{id:"day-you-begin", t:"The Day You Begin", a:"Jacqueline Woodson", f:"picture", g:["K-2"], ages:"5–8", gen:["realistic"], cul:["black"], set:["school"], hero:["kid"], kw:"new kid different brave school belonging", d:"Walking into a room where nobody is quite like you takes courage — until you share your story and find a connection. A gentle, poetic book about belonging."},
+{id:"pout-pout", t:"The Pout-Pout Fish", a:"Deborah Diesen", f:"picture", g:["K-2"], ages:"3–6", gen:["animals","humor","verse"], cul:[], set:["nature"], hero:["animal"], kw:"ocean fish rhyme feelings", d:"Mr. Fish is sure he was born to spread the dreary-wearies — until a surprise flips his frown. A rhyming under-the-sea favorite that begs to be read aloud."},
+{id:"rainbow-fish", t:"The Rainbow Fish", a:"Marcus Pfister", f:"picture", g:["K-2"], ages:"3–7", gen:["animals"], cul:[], set:["nature"], hero:["animal"], kw:"ocean sharing shiny scales friends", d:"The most beautiful fish in the ocean learns that shimmering scales are worth more when shared. A sparkly classic about generosity and friendship."},
+{id:"hungry-caterpillar", t:"The Very Hungry Caterpillar", a:"Eric Carle", f:"picture", g:["K-2"], ages:"2–6", gen:["animals"], cul:[], set:["nature"], hero:["animal"], kw:"butterfly food counting days growing", d:"One tiny caterpillar eats his way through the week — and through the pages — before becoming a beautiful butterfly. A munch-along classic with famous die-cut holes."},
+{id:"brown-bear", t:"Brown Bear, Brown Bear, What Do You See?", a:"Bill Martin Jr.", f:"picture", g:["K-2"], ages:"2–5", gen:["animals","verse"], cul:[], set:["nature"], hero:["animal"], kw:"colors animals rhyme pattern first book", d:"A parade of colorful animals answers the same singsong question, page after page. Perfect first read-aloud for learning colors and animals."},
+{id:"goodnight-moon", t:"Goodnight Moon", a:"Margaret Wise Brown", f:"picture", g:["K-2"], ages:"2–5", gen:["verse"], cul:[], set:["city"], hero:["animal"], kw:"bedtime moon quiet night sleep", d:"In the great green room, a little bunny says goodnight to everything, one by one. The most famous bedtime book ever written."},
+{id:"corduroy", t:"Corduroy", a:"Don Freeman", f:"picture", g:["K-2"], ages:"3–7", gen:["realistic"], cul:["black"], set:["city"], hero:["animal"], kw:"teddy bear store button friend home", d:"A small bear in green overalls waits in a department store for someone to take him home — and a girl named Lisa does. A tender classic about being wanted just as you are."},
+{id:"ferdinand", t:"The Story of Ferdinand", a:"Munro Leaf", f:"picture", g:["K-2"], ages:"3–7", gen:["animals","humor"], cul:[], set:["nature"], hero:["animal"], kw:"bull flowers gentle peaceful spain", d:"All the other bulls want to fight in the ring, but Ferdinand would rather sit and smell the flowers. A beloved story about staying peacefully, happily yourself."},
+{id:"madeline", t:"Madeline", a:"Ludwig Bemelmans", f:"picture", g:["K-2"], ages:"3–7", gen:["adventure","verse"], cul:[], set:["city","past"], hero:["kid"], kw:"girl paris brave hospital rhyme", d:"In an old house in Paris covered with vines lives the smallest, bravest girl of all. Madeline even makes a trip to the hospital look like an adventure."},
+{id:"harold-crayon", t:"Harold and the Purple Crayon", a:"Crockett Johnson", f:"picture", g:["K-2"], ages:"3–7", gen:["fantasy"], cul:[], set:["magic"], hero:["kid"], kw:"boy drawing imagination moon adventure", d:"With one purple crayon, Harold draws himself a moon, a path, and a whole adventure. A tiny book about the giant power of imagination."},
+{id:"mike-mulligan", t:"Mike Mulligan and His Steam Shovel", a:"Virginia Lee Burton", f:"picture", g:["K-2"], ages:"3–7", gen:["adventure"], cul:[], set:["past","city"], hero:["kid"], kw:"machines digging trucks teamwork", d:"Mike and his steam shovel Mary Anne race to dig a whole cellar in just one day to prove old machines still matter. A classic for every truck-and-digger fan."},
+{id:"make-way-ducklings", t:"Make Way for Ducklings", a:"Robert McCloskey", f:"picture", g:["K-2"], ages:"3–7", gen:["animals"], cul:[], set:["city"], hero:["animal"], kw:"ducks boston police family walk", d:"Mrs. Mallard marches her eight ducklings straight through busy Boston, with a little help from a friendly policeman. A duck parade kids have loved for generations."},
+{id:"blueberries-sal", t:"Blueberries for Sal", a:"Robert McCloskey", f:"picture", g:["K-2"], ages:"3–7", gen:["animals"], cul:[], set:["nature"], hero:["kid","animal"], kw:"girl berries bear mother mix up", d:"Little Sal and a bear cub both go berry-picking with their mothers — and accidentally swap! A kerplink-kerplank classic set on a blueberry hill."},
+{id:"caps-for-sale", t:"Caps for Sale", a:"Esphyr Slobodkina", f:"picture", g:["K-2"], ages:"3–7", gen:["humor","animals"], cul:[], set:["past"], hero:["animal"], kw:"monkeys hats peddler silly copy", d:"A tired cap peddler naps under a tree and wakes to find monkeys wearing all his caps. A silly call-and-response tale kids love to act out."},
+{id:"strega-nona", t:"Strega Nona", a:"Tomie dePaola", f:"picture", g:["K-2"], ages:"4–8", gen:["fantasy","humor"], cul:[], set:["magic","past"], hero:["kid"], kw:"magic pasta pot italy grandma overflow", d:"When Big Anthony borrows Strega Nona's magic pasta pot, he can't make it stop — and pasta floods the whole town. A delicious folktale about listening carefully."},
+{id:"sylvester-pebble", t:"Sylvester and the Magic Pebble", a:"William Steig", f:"picture", g:["K-2"], ages:"4–8", gen:["fantasy","animals"], cul:[], set:["magic"], hero:["animal"], kw:"donkey wish magic rock family reunion", d:"Sylvester the donkey finds a wish-granting pebble — and makes one panicked wish he instantly regrets. A moving story about family and wishing wisely."},
+{id:"kissing-hand", t:"The Kissing Hand", a:"Audrey Penn", f:"picture", g:["K-2"], ages:"3–6", gen:["animals","realistic"], cul:[], set:["school","nature"], hero:["animal"], kw:"first day school raccoon mom brave goodbye", d:"Chester Raccoon doesn't want to start school, so his mother shares a secret: a kiss in his palm to carry all day. The classic first-day-of-school comfort book."},
+{id:"chicka-chicka", t:"Chicka Chicka Boom Boom", a:"Bill Martin Jr.", f:"picture", g:["K-2"], ages:"2–6", gen:["verse","humor"], cul:[], set:["nature"], hero:["kid"], kw:"alphabet letters coconut tree rhyme chant", d:"A told B, and B told C — every letter races up the coconut tree until it all comes down with a boom. The chantiest alphabet book there is."},
+{id:"pete-the-cat", t:"Pete the Cat: I Love My White Shoes", a:"Eric Litwin", f:"picture", g:["K-2"], ages:"3–6", gen:["animals","humor"], cul:[], set:["city"], hero:["animal"], kw:"cat song shoes colors cool calm", d:"Pete's brand-new white shoes keep changing colors as he steps in stuff — but does Pete cry? Goodness, no. He keeps singing his song. Groovy and calm."},
+{id:"pigeon-bus", t:"Don't Let the Pigeon Drive the Bus!", a:"Mo Willems", f:"picture", g:["K-2"], ages:"3–7", gen:["humor","animals"], cul:[], set:["city"], hero:["animal"], kw:"pigeon silly begging bus no", d:"The bus driver steps away with one rule: don't let the pigeon drive. The pigeon has other plans — and he's asking YOU. Kids love shouting NO at every page."},
+{id:"knuffle-bunny", t:"Knuffle Bunny", a:"Mo Willems", f:"picture", g:["K-2"], ages:"2–6", gen:["realistic","humor"], cul:[], set:["city"], hero:["kid"], kw:"girl toy laundromat lost dad first words", d:"Trixie's beloved bunny gets left at the laundromat, and she can't tell Daddy what's wrong — yet. A funny, true-to-life toddler drama on Brooklyn streets."},
+{id:"grouchy-ladybug", t:"The Grouchy Ladybug", a:"Eric Carle", f:"picture", g:["K-2"], ages:"3–6", gen:["animals"], cul:[], set:["nature"], hero:["animal"], kw:"ladybug grumpy fight manners clock time", d:"A grouchy ladybug picks a fight with every animal she meets, each one bigger than the last. A classic about manners, sharing, and the hours of the day."},
+{id:"give-mouse-cookie", t:"If You Give a Mouse a Cookie", a:"Laura Numeroff", f:"picture", g:["K-2"], ages:"3–7", gen:["humor","animals"], cul:[], set:["city"], hero:["animal"], kw:"mouse cookie chain silly cause effect", d:"Give a mouse a cookie, and he'll want milk… and a straw… and a napkin… A giggly circle of one thing leading hilariously to the next."},
+{id:"room-on-broom", t:"Room on the Broom", a:"Julia Donaldson", f:"picture", g:["K-2"], ages:"3–7", gen:["fantasy","verse","humor"], cul:[], set:["magic"], hero:["animal"], kw:"witch broom animals dragon rhyme teamwork", d:"A kind witch keeps making room on her broom for new animal friends — good thing, because a hungry dragon is coming. Rhyming, rollicking, and perfect for Halloween or any night."},
+{id:"gruffalo", t:"The Gruffalo", a:"Julia Donaldson", f:"picture", g:["K-2"], ages:"3–7", gen:["fantasy","humor","verse"], cul:[], set:["nature"], hero:["animal"], kw:"mouse monster forest clever trick rhyme", d:"A little mouse invents a monster to scare off hungry animals — then meets the real thing. A rhyming forest tale about brains beating size."},
+{id:"stellaluna", t:"Stellaluna", a:"Janell Cannon", f:"picture", g:["K-2"], ages:"4–8", gen:["animals"], cul:[], set:["nature"], hero:["animal"], kw:"bat birds different family belonging night", d:"A baby fruit bat lands in a bird's nest and learns to live like a bird — until she rediscovers who she is. A beautiful story about friendship across differences."},
+{id:"rosie-revere", t:"Rosie Revere, Engineer", a:"Andrea Beaty", f:"picture", g:["K-2"], ages:"4–8", gen:["verse","realistic"], cul:[], set:["school"], hero:["kid","scientist"], kw:"girl inventions engineering flop try again", d:"Shy Rosie builds gizmos in secret until her great-great-aunt teaches her that a flop is just the first try. A rhyming cheer for young inventors."},
+{id:"iggy-peck", t:"Iggy Peck, Architect", a:"Andrea Beaty", f:"picture", g:["K-2"], ages:"4–8", gen:["verse","humor"], cul:[], set:["school"], hero:["kid","scientist"], kw:"boy building towers bridge class", d:"Iggy has built towers since age two — out of diapers, pancakes, anything — but his teacher bans building, until a bridge is badly needed. Rhyming fun for little builders."},
+{id:"saturday-mora", t:"Saturday", a:"Oge Mora", f:"picture", g:["K-2"], ages:"3–7", gen:["realistic"], cul:["black"], set:["city"], hero:["kid"], kw:"girl mom special day plans go wrong together", d:"Ava and her mom have one precious Saturday together, and everything keeps going wrong — but the day is still perfect, because they have each other."},
+{id:"crown-cut", t:"Crown: An Ode to the Fresh Cut", a:"Derrick Barnes", f:"picture", g:["K-2","3-5"], ages:"5–9", gen:["realistic","verse"], cul:["black"], set:["city"], hero:["kid"], kw:"boy barbershop haircut confidence pride", d:"A trip to the barbershop leaves a boy feeling like royalty. A joyful, swaggering poem about confidence and feeling magnificent."},
+{id:"sulwe", t:"Sulwe", a:"Lupita Nyong'o", f:"picture", g:["K-2"], ages:"4–8", gen:["realistic","fantasy"], cul:["black","african"], set:["magic"], hero:["kid"], kw:"girl skin beautiful night star sisters kenya", d:"Sulwe's skin is the color of midnight, and she wishes it were lighter — until a magical journey shows her that dark is beautiful. Luminous and empowering."},
+{id:"mango-abuela", t:"Mango, Abuela, and Me", a:"Meg Medina", f:"picture", g:["K-2"], ages:"4–8", gen:["realistic"], cul:["latino"], set:["city"], hero:["kid"], kw:"girl grandma spanish english parrot words family", d:"Mia's abuela moves in speaking only Spanish, so Mia teaches her English while Abuela teaches her Spanish — with help from a parrot named Mango. Warm and funny."},
+{id:"abuela", t:"Abuela", a:"Arthur Dorros", f:"picture", g:["K-2"], ages:"4–8", gen:["fantasy"], cul:["latino"], set:["city","magic"], hero:["kid"], kw:"girl grandma flying city imagination spanish", d:"Rosalba imagines soaring over New York City with her grandmother, greeting the streets below in Spanish and English. A soaring daydream of a book."},
+{id:"drum-dream-girl", t:"Drum Dream Girl", a:"Margarita Engle", f:"picture", g:["K-2"], ages:"4–8", gen:["verse","nonfiction"], cul:["latino"], set:["past","city"], hero:["kid"], kw:"girl drums music cuba dream rules", d:"On an island where only boys may drum, one girl dreams in rhythms until the rules finally change. Based on a real Cuban drummer who broke the drumbeat barrier."},
+{id:"planting-stories", t:"Planting Stories: The Life of Librarian and Storyteller Pura Belpré", a:"Anika Aldamuy Denise", f:"picture", g:["K-2","3-5"], ages:"5–9", gen:["nonfiction"], cul:["latino"], set:["city","past"], hero:["kid"], kw:"librarian puerto rico stories seeds library true", d:"Pura Belpré arrived from Puerto Rico and planted her folktales like seeds in New York's libraries. The true story of a librarian who made stories bloom in two languages."},
+{id:"lubna-pebble", t:"Lubna and Pebble", a:"Wendy Meddour", f:"picture", g:["K-2"], ages:"4–8", gen:["realistic"], cul:["middleeastern"], set:["city"], hero:["kid"], kw:"girl refugee pebble friend kindness giving", d:"In a tent city far from home, Lubna's best friend is a pebble that listens to everything — until a smaller child needs it more. Quietly beautiful and kind."},
+{id:"night-of-moon", t:"Night of the Moon", a:"Hena Khan", f:"picture", g:["K-2"], ages:"4–8", gen:["realistic"], cul:["southasian","middleeastern"], set:["city"], hero:["kid"], kw:"girl ramadan moon month celebration family", d:"Yasmeen watches the moon change all month long as her family celebrates Ramadan and Eid. A glowing introduction to a joyful holiday."},
+{id:"big-red-lollipop", t:"Big Red Lollipop", a:"Rukhsana Khan", f:"picture", g:["K-2"], ages:"4–8", gen:["realistic"], cul:["southasian"], set:["city"], hero:["kid"], kw:"sisters birthday party fair sharing", d:"Rubina must bring her little sister to a birthday party — and Sana eats her prize lollipop! A funny, true-feeling story about sisters and second chances."},
+{id:"bee-bim-bop", t:"Bee-Bim Bop!", a:"Linda Sue Park", f:"picture", g:["K-2"], ages:"3–7", gen:["verse","realistic"], cul:["korean"], set:["city"], hero:["kid"], kw:"food cooking korea rhyme family hungry", d:"A hungry girl helps her mama shop, chop, and stir up bee-bim bop, Korea's famous mix-mix rice. A bouncing rhyme that ends with a recipe."},
+{id:"no-kimchi", t:"No Kimchi for Me!", a:"Aram Kim", f:"picture", g:["K-2"], ages:"3–7", gen:["animals","humor"], cul:["korean"], set:["city"], hero:["animal"], kw:"cat food spicy grandma cooking picky eater", d:"Yoomi wants to be big enough to eat spicy kimchi like her brothers, but yuck! Grandma knows a delicious trick. A tasty story about growing into new foods."},
+{id:"sukis-kimono", t:"Suki's Kimono", a:"Chieri Uegaki", f:"picture", g:["K-2"], ages:"4–8", gen:["realistic"], cul:["japanese"], set:["school"], hero:["kid"], kw:"girl kimono first day school grandma dance proud", d:"Suki wears her beloved blue kimono on the first day of school, even when others giggle — and her joyful dance wins the day. Be proudly, completely yourself."},
+{id:"watercress", t:"Watercress", a:"Andrea Wang", f:"picture", g:["K-2","3-5"], ages:"5–9", gen:["realistic"], cul:["chinese"], set:["nature"], hero:["kid"], kw:"family memories china roadside embarrassed understanding", d:"A girl is embarrassed when her family stops to pick watercress from a ditch — until her mother shares a memory from China that changes everything. Quiet and moving."},
+{id:"amy-wu", t:"Amy Wu and the Perfect Bao", a:"Kat Zhang", f:"picture", g:["K-2"], ages:"4–8", gen:["realistic"], cul:["chinese"], set:["city"], hero:["kid"], kw:"girl food dumplings family practice small hands", d:"Amy can do lots of things, but her bao always comes out wrong — until she discovers a just-right way for her own two hands. Adorable and delicious."},
+{id:"magic-ramen", t:"Magic Ramen: The Story of Momofuku Ando", a:"Andrea Wang", f:"picture", g:["K-2","3-5"], ages:"5–9", gen:["nonfiction"], cul:["japanese"], set:["past","city"], hero:["scientist"], kw:"inventor noodles japan experiments true hunger", d:"After the war, Momofuku Ando experimented in a backyard shed every day until he invented instant ramen to feed hungry people. A true story of delicious persistence."},
+{id:"jingle-dancer", t:"Jingle Dancer", a:"Cynthia Leitich Smith", f:"picture", g:["K-2"], ages:"4–8", gen:["realistic"], cul:["native"], set:["city"], hero:["kid"], kw:"girl dance regalia powwow family borrow tradition", d:"Jenna dreams of jingle dancing at the powwow, so she borrows a row of jingles from each woman she loves. A warm story of Muscogee tradition passed hand to hand."},
+{id:"we-are-grateful", t:"We Are Grateful: Otsaliheliga", a:"Traci Sorell", f:"picture", g:["K-2"], ages:"4–8", gen:["nonfiction"], cul:["native"], set:["nature"], hero:["kid"], kw:"cherokee seasons gratitude celebration year words", d:"Through every season, a Cherokee community says otsaliheliga — we are grateful. A beautiful year of celebrations, ceremonies, and everyday thanks."},
+{id:"all-are-welcome", t:"All Are Welcome", a:"Alexandra Penfold", f:"picture", g:["K-2"], ages:"3–7", gen:["verse","realistic"], cul:[], set:["school"], hero:["kid"], kw:"school community different together belonging rhyme", d:"In this school, kids of every culture, family, and faith learn side by side, and the message repeats like a heartbeat: all are welcome here."},
+{id:"be-kind", t:"Be Kind", a:"Pat Zietlow Miller", f:"picture", g:["K-2"], ages:"3–7", gen:["realistic"], cul:[], set:["school"], hero:["kid"], kw:"kindness helping small things ripple", d:"When Tanisha spills juice on her dress, a classmate wonders: what does it really mean to be kind? A thoughtful look at how small kindnesses add up."},
+{id:"magnificent-thing", t:"The Most Magnificent Thing", a:"Ashley Spires", f:"picture", g:["K-2"], ages:"4–8", gen:["realistic","humor"], cul:[], set:["city"], hero:["kid","scientist"], kw:"girl invention building frustrated dog try again", d:"A girl and her dog set out to build the most MAGNIFICENT thing — but it keeps coming out wrong. A funny, honest story about frustration and trying again."},
+{id:"what-do-idea", t:"What Do You Do with an Idea?", a:"Kobi Yamada", f:"picture", g:["K-2","3-5"], ages:"4–9", gen:["fantasy"], cul:[], set:["magic"], hero:["kid"], kw:"idea egg grow confidence dream", d:"A child's idea follows him around like a golden egg — fragile at first, then growing until it changes the world. A gift-book favorite about believing in your ideas."},
+{id:"after-the-fall", t:"After the Fall (How Humpty Dumpty Got Back Up Again)", a:"Dan Santat", f:"picture", g:["K-2","3-5"], ages:"4–9", gen:["fantasy"], cul:[], set:["city"], hero:["kid"], kw:"humpty dumpty fear brave wall birds fall", d:"Everyone knows Humpty Dumpty fell — this is the story of how he faced his fear of heights and got back up. The ending gives readers goosebumps."},
+{id:"beekle", t:"The Adventures of Beekle: The Unimaginary Friend", a:"Dan Santat", f:"picture", g:["K-2"], ages:"4–8", gen:["fantasy"], cul:[], set:["magic","city"], hero:["kid"], kw:"imaginary friend journey city waiting found", d:"An imaginary friend waits and waits to be imagined — then bravely sails to the real world to find his kid. A Caldecott-winning story about friendship finding you."},
+{id:"journey-becker", t:"Journey", a:"Aaron Becker", f:"picture", g:["K-2","3-5"], ages:"4–9", gen:["fantasy","adventure"], cul:[], set:["magic"], hero:["kid"], kw:"girl wordless red marker door castle adventure", d:"With a red marker, a lonely girl draws a door into a glowing wonderland of castles and flying machines. A wordless adventure — the pictures tell everything."},
+{id:"extra-yarn", t:"Extra Yarn", a:"Mac Barnett", f:"picture", g:["K-2"], ages:"4–8", gen:["fantasy"], cul:[], set:["magic"], hero:["kid"], kw:"girl knitting box never ending winter color archduke", d:"Annabelle finds a box of yarn that never runs out, and knits color into her gray little town — until a greedy archduke wants the box. Cozy, clever magic."},
+{id:"sam-dave-hole", t:"Sam & Dave Dig a Hole", a:"Mac Barnett", f:"picture", g:["K-2"], ages:"4–8", gen:["humor"], cul:[], set:["nature"], hero:["kid"], kw:"boys digging treasure dog missing spectacular", d:"Sam and Dave keep digging for something spectacular — and keep missing the giant diamonds readers can see. A sly, giggle-out-loud almost-treasure hunt."},
+{id:"creepy-carrots", t:"Creepy Carrots!", a:"Aaron Reynolds", f:"picture", g:["K-2"], ages:"4–8", gen:["humor"], cul:[], set:["nature"], hero:["animal"], kw:"rabbit spooky carrots shadows funny scary", d:"Jasper Rabbit loves carrots — until the carrots start following HIM. A just-scary-enough, mostly-hilarious tale told like a tiny monster movie."},
+{id:"the-dark", t:"The Dark", a:"Lemony Snicket", f:"picture", g:["K-2"], ages:"4–8", gen:["realistic"], cul:[], set:["city"], hero:["kid"], kw:"boy afraid dark basement night lightbulb brave", d:"Laszlo is afraid of the dark, which lives in the basement — until the night the dark comes to visit him. A gentle, clever book for conquering nighttime fears."},
+{id:"nana-city", t:"Nana in the City", a:"Lauren Castillo", f:"picture", g:["K-2"], ages:"3–7", gen:["realistic"], cul:[], set:["city"], hero:["kid"], kw:"boy grandma city loud busy brave cape", d:"The city feels too loud and scary for a visiting boy — so Nana knits him a brave red cape and shows him the city's wonder. Warm as a hug."},
+{id:"click-clack-moo", t:"Click, Clack, Moo: Cows That Type", a:"Doreen Cronin", f:"picture", g:["K-2"], ages:"3–7", gen:["humor","animals"], cul:[], set:["nature"], hero:["animal"], kw:"cows typewriter farmer demands funny strike", d:"Farmer Brown's cows find a typewriter and start leaving notes: the barn is cold, and they have demands. A hilariously silly farmyard negotiation."},
+{id:"officer-buckle", t:"Officer Buckle and Gloria", a:"Peggy Rathmann", f:"picture", g:["K-2"], ages:"4–8", gen:["humor","animals"], cul:[], set:["school","city"], hero:["animal"], kw:"police dog safety tips school funny teamwork", d:"Officer Buckle's safety speeches are a snooze — until police dog Gloria starts secretly acting them out behind him. A Caldecott winner about the best duos."},
+{id:"lilly-purse", t:"Lilly's Purple Plastic Purse", a:"Kevin Henkes", f:"picture", g:["K-2"], ages:"4–8", gen:["humor","animals","realistic"], cul:[], set:["school"], hero:["animal"], kw:"mouse girl school teacher sorry purse", d:"Lilly loves school and her teacher Mr. Slinger — until he takes away her musical purse and she does something she regrets. Big feelings, handled beautifully."},
+{id:"chrysanthemum", t:"Chrysanthemum", a:"Kevin Henkes", f:"picture", g:["K-2"], ages:"4–8", gen:["animals","realistic"], cul:[], set:["school"], hero:["animal"], kw:"mouse girl name teasing school absolutely perfect", d:"Chrysanthemum loves her name — until kids at school giggle at it. A tender classic about teasing, and about a name being absolutely perfect after all."},
+{id:"owl-moon", t:"Owl Moon", a:"Jane Yolen", f:"picture", g:["K-2"], ages:"4–8", gen:["realistic"], cul:[], set:["nature"], hero:["kid"], kw:"night winter woods father quiet owling", d:"On a still winter night, a child and Pa walk into the snowy woods to call for owls. A hushed, moonlit Caldecott winner you read in a whisper."},
+{id:"polar-express", t:"The Polar Express", a:"Chris Van Allsburg", f:"picture", g:["K-2","3-5"], ages:"4–9", gen:["fantasy"], cul:[], set:["magic"], hero:["kid"], kw:"train christmas north pole bell believe", d:"A magical train pulls up on Christmas Eve to carry a boy to the North Pole, where he receives the first gift of Christmas. The holiday classic about believing."},
+{id:"the-mitten", t:"The Mitten", a:"Jan Brett", f:"picture", g:["K-2"], ages:"3–7", gen:["animals"], cul:[], set:["nature"], hero:["animal"], kw:"snow winter animals squeeze ukraine folktale lost", d:"A boy drops his white mitten in the snow, and one by one, woodland animals squeeze inside — even a bear. A gorgeously illustrated Ukrainian folktale."},
+{id:"snowmen-night", t:"Snowmen at Night", a:"Caralyn Buehner", f:"picture", g:["K-2"], ages:"3–7", gen:["fantasy","humor","verse"], cul:[], set:["magic"], hero:["kid"], kw:"snowmen winter secret night games rhyme", d:"Ever wonder why your snowman looks droopy in the morning? Turns out snowmen sneak off at night for cocoa, races, and snowball games. Wintry rhyming fun."},
+{id:"llama-red-pajama", t:"Llama Llama Red Pajama", a:"Anna Dewdney", f:"picture", g:["K-2"], ages:"2–5", gen:["animals","verse"], cul:[], set:["city"], hero:["animal"], kw:"bedtime mama waiting worry rhyme", d:"Baby Llama is tucked in bed, but where's Mama? The waiting turns to llama drama in this rhyming bedtime favorite about patience and love."},
+{id:"tacky-penguin", t:"Tacky the Penguin", a:"Helen Lester", f:"picture", g:["K-2"], ages:"3–7", gen:["animals","humor"], cul:[], set:["nature"], hero:["animal"], kw:"penguin odd different loud hunters hero", d:"Tacky is an odd bird — loud shirts, terrible diving, awful singing — but when hunters come, odd saves the day. Hooray for being gloriously yourself."},
+{id:"library-lion", t:"Library Lion", a:"Michelle Knudsen", f:"picture", g:["K-2"], ages:"4–8", gen:["animals"], cul:[], set:["city"], hero:["animal"], kw:"lion library rules quiet storytime help", d:"A lion walks into the library, and since there's no rule against lions, he stays for storytime. A gentle classic about rules — and when to break them."},
+{id:"the-dot", t:"The Dot", a:"Peter H. Reynolds", f:"picture", g:["K-2","3-5"], ages:"4–9", gen:["realistic"], cul:[], set:["school"], hero:["kid"], kw:"girl art cant draw teacher make your mark", d:"Vashti says she can't draw, so her teacher says: just make a mark. One little dot starts an art revolution. Every kid should hear this one."},
+{id:"ish", t:"Ish", a:"Peter H. Reynolds", f:"picture", g:["K-2","3-5"], ages:"4–9", gen:["realistic"], cul:[], set:["city"], hero:["kid"], kw:"boy drawing crumpled brother perfect ish", d:"Ramon loves to draw until someone laughs at his pictures — then his little sister shows him his drawings look vase-ISH, and ish-thinking sets him free."},
+{id:"not-a-box", t:"Not a Box", a:"Antoinette Portis", f:"picture", g:["K-2"], ages:"2–6", gen:["humor"], cul:[], set:["magic"], hero:["animal"], kw:"rabbit box imagination rocket pretend", d:"It's not a box — it's a race car, a mountain, a rocket! A simple, brilliant celebration of what imagination does with a cardboard box."},
+{id:"dont-eat-classmates", t:"We Don't Eat Our Classmates", a:"Ryan T. Higgins", f:"picture", g:["K-2"], ages:"4–8", gen:["humor"], cul:[], set:["school"], hero:["animal"], kw:"dinosaur school first day friends eating funny", d:"Penelope Rex is nervous for her first day of school — mostly because her classmates are children, and children are delicious. Laugh-out-loud lessons in friendship."},
+{id:"carmela-wishes", t:"Carmela Full of Wishes", a:"Matt de la Peña", f:"picture", g:["K-2"], ages:"4–8", gen:["realistic"], cul:["latino"], set:["city"], hero:["kid"], kw:"girl birthday dandelion wish brother neighborhood family", d:"On her birthday, Carmela finally gets to tag along with her big brother — carrying one fluffy dandelion and a heart full of wishes for her family."},
+{id:"undefeated", t:"The Undefeated", a:"Kwame Alexander", f:"picture", g:["3-5","6-8"], ages:"8–12", gen:["verse","nonfiction"], cul:["black"], set:["past"], hero:["kid"], kw:"poem history heroes courage america", d:"A soaring poem honoring Black Americans who survived, dreamed, and triumphed — athletes, artists, everyday heroes. Winner of both the Caldecott and Newbery honors."},
+{id:"moonshot", t:"Moonshot: The Flight of Apollo 11", a:"Brian Floca", f:"picture", g:["K-2","3-5"], ages:"5–10", gen:["nonfiction"], cul:[], set:["space"], hero:["scientist"], kw:"rocket moon landing astronauts true apollo", d:"Climb aboard Apollo 11 and feel the rumble, the silence of space, and the first bootprints on the Moon. A breathtaking true flight, told in gorgeous detail."},
+{id:"balloons-broadway", t:"Balloons over Broadway", a:"Melissa Sweet", f:"picture", g:["K-2","3-5"], ages:"5–9", gen:["nonfiction"], cul:[], set:["city","past"], hero:["scientist"], kw:"parade puppets balloons inventor thanksgiving true", d:"The true story of Tony Sarg, the puppeteer who dreamed up the giant balloons of the Macy's Thanksgiving Day Parade. A joyful book about a playful inventor."},
+{id:"snowflake-bentley", t:"Snowflake Bentley", a:"Jacqueline Briggs Martin", f:"picture", g:["K-2","3-5"], ages:"5–9", gen:["nonfiction"], cul:[], set:["nature","past"], hero:["scientist"], kw:"snow photography farmer science patient true", d:"Farmer Wilson Bentley loved snow so much he spent his life photographing snowflakes, proving no two are alike. A quiet, true story of wonder and patience."},
+{id:"six-dots", t:"Six Dots: A Story of Young Louis Braille", a:"Jen Bryant", f:"picture", g:["K-2","3-5"], ages:"5–9", gen:["nonfiction"], cul:["disability"], set:["past"], hero:["kid","scientist"], kw:"blind braille invention reading france true", d:"Blinded in an accident at age five, young Louis Braille longed to read — so he invented an alphabet of raised dots that the blind still read today. A true story."},
+{id:"emmanuels-dream", t:"Emmanuel's Dream", a:"Laurie Ann Thompson", f:"picture", g:["K-2","3-5"], ages:"5–9", gen:["nonfiction"], cul:["african","disability"], set:["city"], hero:["athlete"], kw:"ghana bicycle one leg determination true ride", d:"Born in Ghana with one strong leg, Emmanuel hopped to school, played soccer, and then bicycled across his whole country to prove disability is not inability. True and unforgettable."},
+{id:"mae-stars", t:"Mae Among the Stars", a:"Roda Ahmed", f:"picture", g:["K-2"], ages:"4–8", gen:["nonfiction"], cul:["black"], set:["space"], hero:["scientist","kid"], kw:"girl astronaut dream space nasa true", d:"Little Mae dreamed of dancing among the stars — and grew up to become Mae Jemison, the first Black woman in space. If you can dream it, you can do it."},
+{id:"shark-lady", t:"Shark Lady: The True Story of How Eugenie Clark Became the Ocean's Most Fearless Scientist", a:"Jess Keating", f:"picture", g:["K-2","3-5"], ages:"5–9", gen:["nonfiction","animals"], cul:[], set:["nature"], hero:["scientist"], kw:"girl sharks ocean diving science true fearless", d:"Everyone said sharks were monsters and girls couldn't be scientists. Eugenie Clark proved them wrong on both counts, diving deep to change how the world sees sharks."},
+{id:"separate-never-equal", t:"Separate Is Never Equal: Sylvia Mendez and Her Family's Fight for Desegregation", a:"Duncan Tonatiuh", f:"picture", g:["3-5"], ages:"7–11", gen:["nonfiction"], cul:["latino"], set:["past"], hero:["kid"], kw:"school fairness court family rights true california", d:"Years before Brown v. Board, Sylvia Mendez's family went to court so she could attend a whites-only school in California — and won. A true story of fighting for fairness."},
+/* ——— Early readers & first chapter books ——— */
+{id:"frog-toad", t:"Frog and Toad Are Friends", a:"Arnold Lobel", f:"chapter", g:["K-2"], ages:"4–8", gen:["animals","humor"], cul:[], set:["nature"], hero:["animal"], kw:"friendship stories letters swimming gentle", d:"Five little stories about two best friends: patient Frog and worrywart Toad. Gentle, funny, and one of the warmest friendships in all of books."},
+{id:"elephant-piggie", t:"There Is a Bird on Your Head!", a:"Mo Willems", f:"picture", g:["K-2"], ages:"4–8", gen:["humor","animals"], cul:[], set:["city"], hero:["animal"], kw:"elephant pig birds funny speech bubbles first reader", d:"Gerald the elephant has a bird on his head. Then two birds. Then a NEST. Piggie tries to help in this giggle-guaranteed early reader told all in speech bubbles."},
+{id:"mercy-watson", t:"Mercy Watson to the Rescue", a:"Kate DiCamillo", f:"chapter", g:["K-2"], ages:"5–8", gen:["humor","animals"], cul:[], set:["city"], hero:["animal"], kw:"pig toast funny rescue neighbors", d:"Mercy is a pig who loves hot buttered toast — and when her owners' bed crashes through the floor, her toast-seeking accidentally saves the day. Porcine perfection."},
+{id:"princess-in-black", t:"The Princess in Black", a:"Shannon Hale", f:"chapter", g:["K-2","3-5"], ages:"5–8", gen:["fantasy","humor","adventure"], cul:[], set:["magic"], hero:["kid","powers"], kw:"girl princess secret superhero monsters goats", d:"Prim Princess Magnolia has a secret: when monsters attack, she becomes the monster-fighting Princess in Black! Frilly on the outside, fierce on the inside."},
+{id:"dory-fantasmagory", t:"Dory Fantasmagory", a:"Abby Hanlon", f:"chapter", g:["K-2","3-5"], ages:"6–9", gen:["humor","realistic"], cul:[], set:["city"], hero:["kid"], kw:"girl imagination little sister monster funny family", d:"Dory's older siblings won't play with her, but that's fine — she has an imaginary monster friend and a nemesis named Mrs. Gobble Gracker. Wildly funny."},
+{id:"junie-b", t:"Junie B. Jones and the Stupid Smelly Bus", a:"Barbara Park", f:"chapter", g:["K-2"], ages:"5–8", gen:["humor","realistic"], cul:[], set:["school"], hero:["kid"], kw:"girl kindergarten bus hiding funny voice", d:"Junie B. is NOT riding that smelly bus home, so she hides in school instead. The hilarious, say-anything kindergartner who launched a million readers."},
+{id:"ivy-bean", t:"Ivy + Bean", a:"Annie Barrows", f:"chapter", g:["K-2","3-5"], ages:"6–9", gen:["humor","realistic"], cul:[], set:["city"], hero:["kid"], kw:"girls opposite friends neighborhood spell mischief", d:"Bean never wanted to meet the quiet new girl next door — until they team up on a scheme involving worms and a magic spell. Opposites make the best friends."},
+{id:"yasmin", t:"Meet Yasmin!", a:"Saadia Faruqi", f:"chapter", g:["K-2"], ages:"5–8", gen:["realistic"], cul:["southasian"], set:["school","city"], hero:["kid"], kw:"girl pakistan explorer builder fashionista creative family", d:"Yasmin is an explorer, a builder, a painter — a second-grader ready for every mini-adventure, with her Pakistani-American family cheering her on."},
+{id:"sofia-martinez", t:"Sofia Martinez: My Family Adventure", a:"Jacqueline Jules", f:"chapter", g:["K-2"], ages:"5–8", gen:["realistic","humor"], cul:["latino"], set:["city"], hero:["kid"], kw:"girl family spanish sisters bold pink", d:"Sofia is determined to stand out in her big, busy familia — with plans that go delightfully sideways. Sprinkled with easy Spanish words throughout."},
+{id:"jada-jones", t:"Jada Jones: Rock Star", a:"Kelly Starling Lyons", f:"chapter", g:["K-2","3-5"], ages:"6–9", gen:["realistic"], cul:["black"], set:["school"], hero:["kid","scientist"], kw:"girl rocks science best friend moved school project", d:"When her best friend moves away, rock-collecting Jada must survive a group science project with a girl who doesn't seem to like her. Real friendship, real science."},
+{id:"alvin-ho", t:"Alvin Ho: Allergic to Girls, School, and Other Scary Things", a:"Lenore Look", f:"chapter", g:["3-5"], ages:"7–10", gen:["humor","realistic"], cul:["chinese"], set:["school"], hero:["kid"], kw:"boy scared everything superhero home funny fears", d:"Alvin is so scared of school he can't speak there at all — but at home he's Firecracker Man! A very funny, very kind book about big fears."},
+{id:"anna-hibiscus", t:"Anna Hibiscus", a:"Atinuke", f:"chapter", g:["K-2","3-5"], ages:"5–9", gen:["realistic"], cul:["african"], set:["city"], hero:["kid"], kw:"girl africa big family grandmother sweet stories", d:"Anna Hibiscus lives in amazing Africa with her huge, loving family in a big white house. Four sweet, funny stories full of sunshine and cousins."},
+{id:"cam-jansen", t:"Cam Jansen: The Mystery of the Stolen Diamonds", a:"David A. Adler", f:"chapter", g:["K-2","3-5"], ages:"6–9", gen:["mystery"], cul:[], set:["city"], hero:["kid"], kw:"girl photographic memory click detective diamonds", d:"Cam has a photographic memory — she says 'click!' and remembers everything she sees. Perfect for catching diamond thieves at the mall. A classic first mystery."},
+{id:"nate-great", t:"Nate the Great", a:"Marjorie Weinman Sharmat", f:"chapter", g:["K-2"], ages:"5–8", gen:["mystery","humor"], cul:[], set:["city"], hero:["kid"], kw:"boy detective pancakes lost picture case", d:"Nate the Great, boy detective, takes the case of the missing painting — fueled entirely by pancakes. Deadpan-funny mysteries for brand-new readers."},
+{id:"a-to-z", t:"A to Z Mysteries: The Absent Author", a:"Ron Roy", f:"chapter", g:["3-5"], ages:"6–9", gen:["mystery"], cul:[], set:["city"], hero:["kid"], kw:"three friends detective clues town kidnapped author", d:"Dink invites his favorite author to town — but the author vanishes! Three friends follow the clues in the first of twenty-six alphabet mysteries."},
+{id:"boxcar", t:"The Boxcar Children", a:"Gertrude Chandler Warner", f:"chapter", g:["3-5"], ages:"7–10", gen:["mystery","adventure"], cul:[], set:["past","nature"], hero:["kid"], kw:"siblings orphans train home independent grandfather", d:"Four orphaned siblings make a cozy home in an abandoned boxcar, solving problems all on their own. The start of a beloved mystery series about sticking together."},
+{id:"owl-diaries", t:"Owl Diaries: Eva's Treetop Festival", a:"Rebecca Elliott", f:"graphic", g:["K-2"], ages:"5–8", gen:["animals","realistic"], cul:[], set:["school","nature"], hero:["animal"], kw:"owl girl diary school festival planning friends", d:"Eva Wingdale the owl is planning a spring festival for her whole class — eek, that's a lot! A colorful diary-style series that early readers devour."},
+{id:"stink", t:"Stink: The Incredible Shrinking Kid", a:"Megan McDonald", f:"chapter", g:["K-2","3-5"], ages:"6–9", gen:["humor"], cul:[], set:["school","city"], hero:["kid"], kw:"boy short shrinking measuring funny little brother", d:"Stink is the shortest kid in second grade, and he's sure he's shrinking. A goofy, comic-sprinkled series about the world's most determined little brother."},
+{id:"judy-moody", t:"Judy Moody", a:"Megan McDonald", f:"chapter", g:["3-5"], ages:"6–9", gen:["humor","realistic"], cul:[], set:["school"], hero:["kid"], kw:"girl moods third grade me collage funny", d:"Judy Moody is in a mood — a first-day-of-third-grade mood. Can a me-collage project turn it around? Funny, feisty, and full of moods every kid knows."},
+{id:"ricky-ricotta", t:"Ricky Ricotta's Mighty Robot", a:"Dav Pilkey", f:"graphic", g:["K-2","3-5"], ages:"5–8", gen:["scifi","humor","adventure"], cul:[], set:["space","city"], hero:["robot","animal"], kw:"mouse giant robot bullies friendship battle flip", d:"Lonely mouse Ricky rescues a giant flying robot, and together they stand up to bullies and a mad scientist. Action-packed with flip-o-rama battle pages."},
+{id:"who-would-win", t:"Who Would Win? Lion vs. Tiger", a:"Jerry Pallotta", f:"chapter", g:["K-2","3-5"], ages:"6–9", gen:["nonfiction","animals"], cul:[], set:["nature"], hero:["animal"], kw:"animal facts battle compare science versus", d:"Lion or tiger — who takes the crown? Real facts about claws, size, and skills build up to an imagined showdown. Irresistible for animal-fact fans."},
+/* ——— Chapter books & novels (grades 3–5) ——— */
+{id:"winn-dixie", t:"Because of Winn-Dixie", a:"Kate DiCamillo", f:"novel", g:["3-5"], ages:"8–11", gen:["realistic"], cul:[], set:["city"], hero:["kid","animal"], kw:"girl dog smiling friends small town lonely preacher", d:"A scruffy smiling dog named Winn-Dixie helps lonely Opal make friends all over her new Florida town. A big-hearted story about the family you gather."},
+{id:"despereaux", t:"The Tale of Despereaux", a:"Kate DiCamillo", f:"novel", g:["3-5"], ages:"8–12", gen:["fantasy","adventure"], cul:[], set:["magic","past"], hero:["animal"], kw:"mouse princess castle brave soup dungeon light", d:"A tiny mouse with huge ears falls in love with a princess and must brave the dungeon to save her. A fairy tale about courage in the smallest hearts."},
+{id:"edward-tulane", t:"The Miraculous Journey of Edward Tulane", a:"Kate DiCamillo", f:"novel", g:["3-5"], ages:"8–12", gen:["fantasy"], cul:[], set:["past"], hero:["animal"], kw:"china rabbit toy lost journey love learning heart", d:"A vain china rabbit is lost overboard and passes from hand to hand, slowly learning what it means to love. A journey that quietly breaks and mends your heart."},
+{id:"matilda", t:"Matilda", a:"Roald Dahl", f:"novel", g:["3-5"], ages:"8–12", gen:["fantasy","humor"], cul:[], set:["school"], hero:["kid","powers"], kw:"girl genius books powers mean headmistress teacher", d:"Brilliant Matilda loves books, but her rotten parents and the terrifying Miss Trunchbull don't appreciate her — until her mind develops an extraordinary power."},
+{id:"charlie-chocolate", t:"Charlie and the Chocolate Factory", a:"Roald Dahl", f:"novel", g:["3-5"], ages:"8–12", gen:["fantasy","humor"], cul:[], set:["magic","city"], hero:["kid"], kw:"boy golden ticket candy factory wonka poor kind", d:"Poor, kind Charlie Bucket finds a Golden Ticket into Willy Wonka's marvelous, mysterious chocolate factory — where bad kids meet deliciously fitting ends."},
+{id:"bfg", t:"The BFG", a:"Roald Dahl", f:"novel", g:["3-5"], ages:"8–12", gen:["fantasy","humor","adventure"], cul:[], set:["magic"], hero:["kid"], kw:"girl giant dreams friendly snozzcumbers queen night", d:"Sophie is snatched from her bed by a giant — luckily, the Big Friendly one, who catches dreams in jars. Together they hatch a plan to stop the nasty giants."},
+{id:"james-peach", t:"James and the Giant Peach", a:"Roald Dahl", f:"novel", g:["3-5"], ages:"8–12", gen:["fantasy","adventure"], cul:[], set:["magic","nature"], hero:["kid"], kw:"boy giant peach insects ocean journey escape aunts", d:"James escapes his horrid aunts inside a peach the size of a house, sailing the sea with a crew of giant, kindly insects. A juicy classic adventure."},
+{id:"stuart-little", t:"Stuart Little", a:"E.B. White", f:"novel", g:["3-5"], ages:"7–11", gen:["fantasy","adventure","animals"], cul:[], set:["city"], hero:["animal"], kw:"mouse new york family sailboat bird search", d:"Stuart is a dapper two-inch mouse born to a New York family. From sailboat races in the park to a road-trip quest for a lost bird friend, he's proof small can be mighty."},
+{id:"mr-poppers", t:"Mr. Popper's Penguins", a:"Richard Atwater", f:"novel", g:["3-5"], ages:"7–10", gen:["humor","animals"], cul:[], set:["city","past"], hero:["animal"], kw:"penguins house painter funny performing chaos", d:"A house painter who dreams of Antarctica receives a surprise penguin in the mail — and soon has twelve performing penguins living in his icebox. Classic silliness."},
+{id:"cricket-times", t:"The Cricket in Times Square", a:"George Selden", f:"novel", g:["3-5"], ages:"8–11", gen:["animals"], cul:[], set:["city"], hero:["animal"], kw:"cricket music subway mouse cat friendship newsstand", d:"Chester Cricket rides a picnic basket to Times Square, where a mouse, a cat, and a boy discover his astonishing musical gift. A warm New York classic."},
+{id:"ramona", t:"Ramona Quimby, Age 8", a:"Beverly Cleary", f:"novel", g:["3-5"], ages:"7–10", gen:["realistic","humor"], cul:[], set:["school","city"], hero:["kid"], kw:"girl third grade family egg hard boiled funny everyday", d:"Third grade brings Ramona a new school, a squished raw egg, and the fear that her teacher doesn't like her. Nobody captures everyday kid life like Ramona."},
+{id:"mouse-motorcycle", t:"The Mouse and the Motorcycle", a:"Beverly Cleary", f:"novel", g:["3-5"], ages:"7–10", gen:["animals","adventure","humor"], cul:[], set:["city"], hero:["animal"], kw:"mouse toy motorcycle hotel boy vroom brave", d:"Ralph the mouse discovers that if you make the right vroom-vroom sound, a toy motorcycle really rides. A zippy hotel adventure about freedom and friendship."},
+{id:"sarah-plain", t:"Sarah, Plain and Tall", a:"Patricia MacLachlan", f:"novel", g:["3-5"], ages:"8–11", gen:["historical","realistic"], cul:[], set:["past","nature"], hero:["kid"], kw:"prairie new mother sea letters family gentle", d:"When Sarah answers Papa's ad for a wife and comes to the prairie, Anna and Caleb hope with all their hearts that she'll stay. Short, gentle, and unforgettable."},
+{id:"little-house", t:"Little House in the Big Woods", a:"Laura Ingalls Wilder", f:"novel", g:["3-5"], ages:"7–11", gen:["historical"], cul:[], set:["past","nature"], hero:["kid"], kw:"pioneer cabin winter family maple sugar wolves", d:"Deep in the Wisconsin woods, Laura's pioneer family smokes meat, makes maple sugar, and gathers by the fire. A cozy window into frontier childhood long ago."},
+{id:"chocolate-touch", t:"The Chocolate Touch", a:"Patrick Skene Catling", f:"novel", g:["3-5"], ages:"7–10", gen:["fantasy","humor"], cul:[], set:["magic"], hero:["kid"], kw:"boy candy everything chocolate magic lesson greedy", d:"John loves candy so much that suddenly everything his lips touch turns to chocolate — toothpaste, breakfast, even worse. A sweet twist on the Midas tale."},
+{id:"fried-worms", t:"How to Eat Fried Worms", a:"Thomas Rockwell", f:"novel", g:["3-5"], ages:"8–11", gen:["humor"], cul:[], set:["city"], hero:["kid"], kw:"boys bet gross worms fifty dollars stomach", d:"Billy bets he can eat fifteen worms in fifteen days — fried, boiled, or smothered in ketchup. A gloriously gross classic about never backing down."},
+{id:"fourth-grade-nothing", t:"Tales of a Fourth Grade Nothing", a:"Judy Blume", f:"novel", g:["3-5"], ages:"8–11", gen:["humor","realistic"], cul:[], set:["city"], hero:["kid"], kw:"boy little brother fudge trouble turtle funny family", d:"Peter's little brother Fudge wrecks everything — homework, birthday parties, and finally something Peter can't forgive. The funniest sibling saga in kids' books."},
+{id:"lemonade-war", t:"The Lemonade War", a:"Jacqueline Davies", f:"novel", g:["3-5"], ages:"8–11", gen:["realistic"], cul:[], set:["city"], hero:["kid"], kw:"brother sister lemonade stand business competition math summer", d:"Evan and his little sister Jessie declare all-out lemonade-stand war: whoever earns a hundred dollars first wins. Sibling feelings plus real business smarts."},
+{id:"frindle", t:"Frindle", a:"Andrew Clements", f:"novel", g:["3-5"], ages:"8–11", gen:["realistic","humor"], cul:[], set:["school"], hero:["kid"], kw:"boy invents word pen dictionary teacher battle idea", d:"Nick invents a new word for pen — frindle — and it spreads from his class to the whole country, to his dictionary-loving teacher's dismay. Or is it?"},
+{id:"humphrey", t:"The World According to Humphrey", a:"Betty G. Birney", f:"novel", g:["3-5"], ages:"7–10", gen:["animals","humor"], cul:[], set:["school"], hero:["animal"], kw:"hamster classroom pet weekends helping squeak", d:"Humphrey the classroom hamster goes home with a different student each weekend — and secretly fixes their problems. Unsqueakably charming."},
+{id:"clementine", t:"Clementine", a:"Sara Pennypacker", f:"novel", g:["3-5"], ages:"7–10", gen:["realistic","humor"], cul:[], set:["school","city"], hero:["kid"], kw:"girl hair scissors trouble attention art funny", d:"Clementine is having a terrible week — the kind that starts with helpfully cutting off her friend's hair. A funny, big-hearted kid who's paying attention, really!"},
+{id:"i-survived-titanic", t:"I Survived the Sinking of the Titanic, 1912", a:"Lauren Tarshis", f:"novel", g:["3-5"], ages:"7–11", gen:["historical","adventure"], cul:[], set:["past"], hero:["kid"], kw:"ship iceberg disaster escape survival history", d:"Ten-year-old George is exploring the grandest ship ever built when it strikes the iceberg. A heart-pounding, kid's-eye view of the Titanic's last night."},
+{id:"chasing-vermeer", t:"Chasing Vermeer", a:"Blue Balliett", f:"novel", g:["3-5","6-8"], ages:"9–12", gen:["mystery"], cul:[], set:["city"], hero:["kid"], kw:"art stolen painting puzzles pentominoes clues chicago", d:"When a priceless Vermeer painting vanishes, two puzzle-loving classmates follow a trail of patterns and coincidences to find it. An art-heist brain-teaser."},
+{id:"lemoncello", t:"Escape from Mr. Lemoncello's Library", a:"Chris Grabenstein", f:"novel", g:["3-5","6-8"], ages:"8–12", gen:["mystery","humor"], cul:[], set:["city"], hero:["kid"], kw:"library game puzzles locked in teams clues win", d:"Twelve kids win a night in the world's most amazing new library — then must solve its puzzles to escape. Like a game show crossed with a treasure hunt."},
+{id:"wishtree", t:"Wishtree", a:"Katherine Applegate", f:"novel", g:["3-5"], ages:"8–12", gen:["realistic","fantasy"], cul:["middleeastern"], set:["nature","city"], hero:["animal"], kw:"tree talking wishes neighborhood new family welcome crow", d:"Red, a wise old oak, has held the neighborhood's wishes for generations. When a new family is told to 'go home,' Red decides it's time to speak. Gentle and profound."},
+{id:"gregor", t:"Gregor the Overlander", a:"Suzanne Collins", f:"novel", g:["3-5","6-8"], ages:"9–12", gen:["fantasy","adventure"], cul:[], set:["magic"], hero:["kid"], kw:"boy underground giant bats roaches quest little sister", d:"Gregor falls through a laundry-room grate into the Underland — a world of giant bats, pale warriors, and a prophecy with his name on it. From the author of The Hunger Games."},
+{id:"land-of-stories", t:"The Land of Stories: The Wishing Spell", a:"Chris Colfer", f:"novel", g:["3-5","6-8"], ages:"8–12", gen:["fantasy","adventure"], cul:[], set:["magic"], hero:["kid"], kw:"twins fairy tale world book portal snow white goldilocks", d:"Twins Alex and Conner tumble into their grandmother's storybook, where fairy-tale characters are real and getting home requires a legendary Wishing Spell."},
+{id:"upside-down-magic", t:"Upside-Down Magic", a:"Sarah Mlynowski", f:"novel", g:["3-5"], ages:"8–11", gen:["fantasy","humor"], cul:[], set:["magic","school"], hero:["kid","powers"], kw:"wonky magic school kitten dragon fluxer different class", d:"Nory's magic is wonky — she turns into a kitten-dragon mix instead of a kitten. Sent to the Upside-Down Magic class, she learns different isn't broken."},
+{id:"ways-make-sunshine", t:"Ways to Make Sunshine", a:"Renée Watson", f:"novel", g:["3-5"], ages:"8–11", gen:["realistic"], cul:["black"], set:["city"], hero:["kid"], kw:"girl family moving money talent show hope portland", d:"Ryan Hart's family is moving to a smaller house and money is tight, but she's determined to find the sunshine in every situation. Warm as fresh cookies."},
+{id:"lety-out-loud", t:"Lety Out Loud", a:"Angela Cervantes", f:"novel", g:["3-5"], ages:"8–11", gen:["realistic","animals"], cul:["latino"], set:["city"], hero:["kid"], kw:"girl animal shelter writing english language contest dogs", d:"Lety volunteers at the animal shelter writing profiles to get pets adopted — but a classmate says her English isn't good enough. She'll prove him wrong, out loud."},
+{id:"year-billy-miller", t:"The Year of Billy Miller", a:"Kevin Henkes", f:"novel", g:["K-2","3-5"], ages:"6–9", gen:["realistic"], cul:[], set:["school"], hero:["kid"], kw:"boy second grade family teacher poem gentle year", d:"Billy Miller starts second grade worried a bump on his head made him not smart enough. A gentle, funny year of small worries and big wins."},
+{id:"penderwicks", t:"The Penderwicks", a:"Jeanne Birdsall", f:"novel", g:["3-5","6-8"], ages:"8–12", gen:["realistic","humor"], cul:[], set:["nature"], hero:["kid"], kw:"four sisters summer estate rabbits boy adventures old fashioned", d:"Four sisters, one summer cottage on a grand estate, two rabbits, and a very interesting boy next door. An old-fashioned, deeply cozy family adventure."},
+{id:"my-fathers-dragon", t:"My Father's Dragon", a:"Ruth Stiles Gannett", f:"novel", g:["K-2","3-5"], ages:"6–9", gen:["fantasy","adventure"], cul:[], set:["magic","nature"], hero:["kid"], kw:"boy island rescue baby dragon lollipops clever animals", d:"With a knapsack of lollipops, chewing gum, and hair ribbons, Elmer sneaks onto Wild Island to rescue a baby dragon. A perfect first fantasy adventure."},
+{id:"bunnicula", t:"Bunnicula: A Rabbit-Tale of Mystery", a:"Deborah Howe & James Howe", f:"novel", g:["3-5"], ages:"8–11", gen:["humor","mystery","animals"], cul:[], set:["city"], hero:["animal"], kw:"vampire bunny vegetables dog cat funny spooky pets", d:"The family's new pet bunny sleeps all day, and suddenly the vegetables are turning white... The dog and cat investigate in this funny 'vampire' classic."},
+/* ——— More graphic novels ——— */
+{id:"sisters-raina", t:"Sisters", a:"Raina Telgemeier", f:"graphic", g:["3-5","6-8"], ages:"8–12", gen:["realistic","humor"], cul:[], set:["city"], hero:["kid"], kw:"sisters road trip fighting family car memoir", d:"Raina wished for a little sister — then got one, and it's complicated. A funny, true road-trip story about the sister you fight with and can't live without."},
+{id:"guts-raina", t:"Guts", a:"Raina Telgemeier", f:"graphic", g:["3-5","6-8"], ages:"8–12", gen:["realistic"], cul:[], set:["school"], hero:["kid"], kw:"girl worry stomach aches fears school true brave", d:"Raina's stomach aches won't go away, and they're connected to her worries. A true, hugely comforting story about understanding anxiety and finding help."},
+{id:"bsc-graphic", t:"The Baby-Sitters Club: Kristy's Great Idea (Graphic Novel)", a:"Ann M. Martin & Raina Telgemeier", f:"graphic", g:["3-5","6-8"], ages:"8–12", gen:["realistic"], cul:[], set:["city"], hero:["kid"], kw:"girls club business friends babysitting phone idea", d:"Kristy's brilliant idea — a club where parents can reach four sitters with one call — launches a friendship and a business. The beloved series, now in comics."},
+{id:"wings-fire-graphic", t:"Wings of Fire: The Dragonet Prophecy (Graphic Novel)", a:"Tui T. Sutherland", f:"graphic", g:["3-5","6-8"], ages:"8–12", gen:["fantasy","adventure"], cul:[], set:["magic"], hero:["animal"], kw:"dragons prophecy war escape five friends destiny", d:"Five young dragons, raised in secret to fulfill a prophecy and end a war, decide destiny can wait — first they want freedom. Dragon fans, start here."},
+{id:"bone", t:"Bone: Out from Boneville", a:"Jeff Smith", f:"graphic", g:["3-5","6-8"], ages:"9–12", gen:["fantasy","adventure","humor"], cul:[], set:["magic","nature"], hero:["kid"], kw:"cousins lost valley dragons rat creatures funny epic", d:"Three Bone cousins get lost in a deep valley full of dragons, rat creatures, and a mysterious girl named Thorn. An epic that's equal parts funny and thrilling."},
+{id:"lowriders", t:"Lowriders in Space", a:"Cathy Camper", f:"graphic", g:["3-5","6-8"], ages:"8–12", gen:["scifi","humor"], cul:["latino"], set:["space","city"], hero:["animal"], kw:"car contest space stars mechanics spanish friends", d:"Lupe, Flapjack, and Elirio soup up their lowrider through the galaxy itself — with stars for sparkle and planets for hubcaps. Zippy, arty, bilingual fun."},
+{id:"real-friends", t:"Real Friends", a:"Shannon Hale", f:"graphic", g:["3-5","6-8"], ages:"8–12", gen:["realistic"], cul:[], set:["school"], hero:["kid"], kw:"girl best friend groups popular true memoir kind", d:"Shannon and Adrienne have been best friends forever — until the popular group pulls them apart. A true story about surviving the friendship jungle."},
+{id:"roller-girl", t:"Roller Girl", a:"Victoria Jamieson", f:"graphic", g:["3-5","6-8"], ages:"9–12", gen:["sports","realistic"], cul:[], set:["city"], hero:["kid","athlete"], kw:"girl roller derby camp tough falling best friend growing apart", d:"Astrid falls in love with roller derby the same summer her best friend chooses ballet — and someone else. Falling down, getting up, and finding your people."},
+{id:"invisible-emmie", t:"Invisible Emmie", a:"Terri Libenson", f:"graphic", g:["3-5","6-8"], ages:"9–12", gen:["realistic"], cul:[], set:["school"], hero:["kid"], kw:"girl shy quiet drawing note embarrassing middle school", d:"Quiet, artistic Emmie is practically invisible at school — until an embarrassing note goes public. A half-comic, half-diary story every shy kid will feel."},
+{id:"awkward", t:"Awkward", a:"Svetlana Chmakova", f:"graphic", g:["3-5","6-8"], ages:"9–13", gen:["realistic","humor"], cul:[], set:["school"], hero:["kid"], kw:"girl new school art club science club rivalry rules", d:"Peppi's first-day survival plan fails instantly, and now her art club is at war with the science club — including the quiet boy she owes an apology. Charming and true."},
+{id:"class-act", t:"Class Act", a:"Jerry Craft", f:"graphic", g:["3-5","6-8"], ages:"9–13", gen:["realistic"], cul:["black"], set:["school"], hero:["kid"], kw:"boy scholarship school fitting in friends fairness", d:"Drew works twice as hard at his fancy private school, and this year the differences between his world and his classmates' feel bigger than ever. Honest and funny."},
+{id:"twins-varian", t:"Twins", a:"Varian Johnson", f:"graphic", g:["3-5","6-8"], ages:"8–12", gen:["realistic"], cul:["black"], set:["school"], hero:["kid"], kw:"twin sisters different classes election competition identity", d:"Twins Maureen and Francine have always been a team — until middle school splits them up and they end up rivals in the class election. Sisterhood, tested."},
+{id:"allergic", t:"Allergic", a:"Megan Wagner Lloyd", f:"graphic", g:["3-5"], ages:"8–12", gen:["realistic"], cul:[], set:["city"], hero:["kid"], kw:"girl puppy allergy pets family itchy dream", d:"Maggie finally gets her dream puppy — and breaks out in hives. Severely allergic to anything with fur, she won't give up on finding a pet to love."},
+{id:"cardboard-kingdom", t:"The Cardboard Kingdom", a:"Chad Sell", f:"graphic", g:["3-5"], ages:"8–12", gen:["fantasy","humor"], cul:[], set:["city"], hero:["kid"], kw:"neighborhood kids costumes imagination summer knights villains", d:"One summer, a whole neighborhood of kids builds a kingdom from cardboard — knights, monsters, and mad scientists included. Imagination at full power."},
+{id:"hilda-troll", t:"Hilda and the Troll", a:"Luke Pearson", f:"graphic", g:["3-5"], ages:"7–11", gen:["fantasy","adventure"], cul:[], set:["nature","magic"], hero:["kid"], kw:"girl blue hair mountains creatures sketching fearless fox", d:"Blue-haired Hilda sketches sea spirits and giants near her mountain home — until the rock she's drawing turns out to be a sleeping troll. Wondrous and cozy."},
+{id:"phoebe-unicorn", t:"Phoebe and Her Unicorn", a:"Dana Simpson", f:"graphic", g:["3-5"], ages:"8–12", gen:["fantasy","humor"], cul:[], set:["magic","city"], hero:["kid","animal"], kw:"girl unicorn best friend wish sarcastic comic strips", d:"Phoebe skips a rock, hits a unicorn, and wins one wish — she wishes for a best friend. Enter Marigold Heavenly Nostrils, the vainest, funniest unicorn ever."},
+{id:"witch-boy", t:"The Witch Boy", a:"Molly Knox Ostertag", f:"graphic", g:["3-5","6-8"], ages:"8–12", gen:["fantasy"], cul:[], set:["magic"], hero:["kid","powers"], kw:"boy magic rules family secret witchery shapeshifter", d:"In Aster's family, girls become witches and boys become shapeshifters — no exceptions. But Aster's gift is witchery, and hiding it may cost everything."},
+{id:"babymouse", t:"Babymouse: Queen of the World!", a:"Jennifer L. Holm & Matthew Holm", f:"graphic", g:["3-5"], ages:"7–10", gen:["humor"], cul:[], set:["school","magic"], hero:["animal"], kw:"mouse girl daydreams popular slumber party pink whiskers", d:"Babymouse wants to be queen of the world — or at least invited to the popular slumber party. Wildly imaginative daydreams in pink, black, and white."},
+{id:"measuring-up", t:"Measuring Up", a:"Lily LaMotte", f:"graphic", g:["3-5","6-8"], ages:"8–12", gen:["realistic"], cul:["chinese"], set:["city"], hero:["kid"], kw:"girl taiwan cooking contest grandmother birthday money", d:"Newly arrived from Taiwan, Cici secretly enters a kids' cooking contest to win money to fly her beloved grandma over for her birthday. Sweet and savory."},
+{id:"stargazing", t:"Stargazing", a:"Jen Wang", f:"graphic", g:["3-5","6-8"], ages:"8–12", gen:["realistic"], cul:["chinese"], set:["city"], hero:["kid"], kw:"girls friendship neighbors music different sick loyal", d:"Moon is loud, artistic, and nothing like careful Christine — but they become inseparable, until a scary illness tests everything. Tender and true."},
+/* ——— Funny favorites (illustrated series) ——— */
+{id:"wimpy-kid", t:"Diary of a Wimpy Kid", a:"Jeff Kinney", f:"novel", g:["3-5","6-8"], ages:"8–12", gen:["humor","realistic"], cul:[], set:["school"], hero:["kid"], kw:"boy diary cartoons middle school cheese touch popularity", d:"Greg Heffley documents middle school survival in his journal — NOT a diary — complete with cartoons, schemes, and the dreaded Cheese Touch. Endlessly re-readable."},
+{id:"dork-diaries", t:"Dork Diaries: Tales from a Not-So-Fabulous Life", a:"Rachel Renée Russell", f:"novel", g:["3-5","6-8"], ages:"9–13", gen:["humor","realistic"], cul:[], set:["school"], hero:["kid"], kw:"girl diary new school art mean girl crush doodles", d:"Nikki starts a new private school with a not-so-fabulous locker location next to the queen bee. Doodle-filled diary drama that's laugh-till-you-snort funny."},
+{id:"big-nate", t:"Big Nate: In a Class by Himself", a:"Lincoln Peirce", f:"novel", g:["3-5","6-8"], ages:"8–12", gen:["humor"], cul:[], set:["school"], hero:["kid"], kw:"boy detention records fortune cookie comics class clown", d:"A fortune cookie tells Nate he will 'surpass all others' — and by day's end he does, setting an all-time school record. Just not the kind he hoped. Comic-strip hilarity."},
+{id:"captain-underpants", t:"The Adventures of Captain Underpants", a:"Dav Pilkey", f:"chapter", g:["K-2","3-5"], ages:"7–10", gen:["humor","adventure"], cul:[], set:["school"], hero:["kid","powers"], kw:"boys pranks principal hypnotize superhero underwear comics", d:"Pranksters George and Harold hypnotize their grumpy principal into becoming Captain Underpants, the waistband warrior. Gloriously silly — tra-la-laaa!"},
+{id:"last-kids-earth", t:"The Last Kids on Earth", a:"Max Brallier", f:"novel", g:["3-5","6-8"], ages:"8–12", gen:["humor","adventure","scifi"], cul:[], set:["city"], hero:["kid"], kw:"monsters zombies treehouse fortress video games friends apocalypse", d:"Monsters have taken over town, and thirteen-year-old Jack treats it like the world's best video game: tricked-out treehouse, best friends, epic quests. Monster-bashing fun."},
+{id:"origami-yoda", t:"The Strange Case of Origami Yoda", a:"Tom Angleberger", f:"novel", g:["3-5","6-8"], ages:"8–12", gen:["humor","realistic"], cul:[], set:["school"], hero:["kid"], kw:"paper puppet advice weird kid mystery star wars finger", d:"The weirdest kid in sixth grade wears a paper Yoda on his finger — and Origami Yoda's advice is mysteriously wise. Is it real? The case files decide."},
+{id:"treehouse-13", t:"The 13-Story Treehouse", a:"Andy Griffiths", f:"novel", g:["3-5"], ages:"7–10", gen:["humor","fantasy"], cul:[], set:["magic"], hero:["kid"], kw:"treehouse bowling alley tank sharks silly book deadline", d:"Andy and Terry live in a 13-story treehouse with a bowling alley, a shark tank, and a marshmallow machine — everything except their finished book. Absurdly fun."},
+{id:"geronimo-stilton", t:"Geronimo Stilton: Lost Treasure of the Emerald Eye", a:"Geronimo Stilton", f:"chapter", g:["K-2","3-5"], ages:"6–9", gen:["adventure","humor","mystery"], cul:[], set:["nature"], hero:["animal"], kw:"mouse newspaper treasure map island colorful words sister", d:"Timid mouse journalist Geronimo gets dragged by his sister Thea on a treasure hunt to a mysterious island. Colorful, wacky type makes every page an adventure."},
+{id:"wayside-school", t:"Sideways Stories from Wayside School", a:"Louis Sachar", f:"chapter", g:["3-5"], ages:"7–10", gen:["humor"], cul:[], set:["school"], hero:["kid"], kw:"school built sideways thirty stories silly teachers weird", d:"Wayside School was built sideways — thirty classrooms straight up — and everything inside is delightfully weird. Thirty short, absurd stories, one per floor."},
+/* ——— More grades 3–5 ——— */
+{id:"cilla-lee", t:"Cilla Lee-Jenkins: Future Author Extraordinaire", a:"Susan Tan", f:"novel", g:["3-5"], ages:"8–11", gen:["realistic","humor"], cul:["chinese"], set:["city"], hero:["kid"], kw:"girl writer bestseller new baby sister grandparents biracial", d:"Before her new baby sister steals the spotlight, Cilla plans to publish a bestseller about her life — two sets of grandparents, big words, and all. Hilarious and huggable."},
+{id:"year-of-dog", t:"The Year of the Dog", a:"Grace Lin", f:"novel", g:["3-5"], ages:"7–11", gen:["realistic"], cul:["chinese"], set:["school","city"], hero:["kid"], kw:"girl taiwanese american lucky year friend talent finding yourself", d:"During the lucky Year of the Dog, Pacy hopes to find her talent and figure out who she is — Taiwanese, American, both. Sweet, funny, and based on the author's childhood."},
+{id:"ban-this-book", t:"Ban This Book", a:"Alan Gratz", f:"novel", g:["3-5","6-8"], ages:"8–12", gen:["realistic"], cul:["black"], set:["school"], hero:["kid"], kw:"girl library banned books secret locker fight rules reading", d:"When Amy Anne's favorite book is banned from the school library, she starts a secret banned-books library in her locker. A rallying cry for kids who love to read."},
+{id:"maizy-chen", t:"Maizy Chen's Last Chance", a:"Lisa Yee", f:"novel", g:["3-5","6-8"], ages:"8–12", gen:["realistic","historical"], cul:["chinese"], set:["city","past"], hero:["kid"], kw:"girl family restaurant minnesota history secrets golden mountain", d:"Maizy's summer at her family's Chinese restaurant in small-town Minnesota uncovers generations of family stories — and a mystery about a stolen treasure."},
+{id:"savvy", t:"Savvy", a:"Ingrid Law", f:"novel", g:["3-5","6-8"], ages:"9–12", gen:["fantasy","adventure"], cul:[], set:["nature"], hero:["kid","powers"], kw:"girl thirteenth birthday power family bus journey storms", d:"In Mibs's family, your thirteenth birthday brings your savvy — a supernatural power. Hers arrives just as Poppa lands in the hospital, launching a wild bus journey."},
+/* ——— Novels in verse & graphic nonfiction ——— */
+{id:"love-that-dog", t:"Love That Dog", a:"Sharon Creech", f:"novel", g:["3-5"], ages:"8–12", gen:["verse","realistic"], cul:[], set:["school"], hero:["kid"], kw:"boy poetry hates poems dog teacher short", d:"Jack thinks poetry is for girls — until, poem by reluctant poem, he finds the words for the dog he loved. Tiny book, giant heart."},
+{id:"booked", t:"Booked", a:"Kwame Alexander", f:"novel", g:["6-8"], ages:"10–13", gen:["verse","sports"], cul:["black"], set:["school"], hero:["kid","athlete"], kw:"boy soccer words parents bully rhythm big game", d:"Soccer star Nick would rather bend a free kick than read — but a school year of bullies, crushes, and family shake-ups turns his life into poetry."},
+{id:"starfish", t:"Starfish", a:"Lisa Fipps", f:"novel", g:["6-8"], ages:"10–13", gen:["verse","realistic"], cul:[], set:["city"], hero:["kid"], kw:"girl swimming pool bullied body taking up space brave", d:"Ellie is bullied about her body everywhere but the pool, where she floats free as a starfish. A powerful verse novel about claiming your right to take up space."},
+{id:"march", t:"March: Book One", a:"John Lewis, Andrew Aydin & Nate Powell", f:"graphic", g:["6-8"], ages:"11–14", gen:["nonfiction","historical"], cul:["black"], set:["past"], hero:["kid"], kw:"civil rights congressman lunch counters nonviolence true memoir", d:"Congressman John Lewis tells his own story — from an Alabama farm to the lunch-counter sit-ins of the civil rights movement. History you can hold in your hands."},
+/* ——— Novels (grades 6–8) ——— */
+{id:"hobbit", t:"The Hobbit", a:"J.R.R. Tolkien", f:"novel", g:["6-8"], ages:"10–14", gen:["fantasy","adventure"], cul:[], set:["magic"], hero:["kid"], kw:"dwarves dragon treasure ring journey wizard mountain", d:"Comfort-loving Bilbo Baggins is swept out his door by a wizard and thirteen dwarves to burgle a dragon's treasure. The adventure that began modern fantasy."},
+{id:"narnia", t:"The Lion, the Witch and the Wardrobe", a:"C.S. Lewis", f:"novel", g:["3-5","6-8"], ages:"8–12", gen:["fantasy","adventure"], cul:[], set:["magic"], hero:["kid"], kw:"wardrobe winter witch lion siblings portal snow turkish delight", d:"Four siblings step through a wardrobe into Narnia, a land frozen in endless winter by a White Witch — until the great lion Aslan returns. The classic of classics."},
+{id:"wrinkle-time", t:"A Wrinkle in Time", a:"Madeleine L'Engle", f:"novel", g:["6-8"], ages:"10–14", gen:["scifi","fantasy","adventure"], cul:[], set:["space"], hero:["kid"], kw:"girl father missing tesseract planets darkness love glasses", d:"Awkward, stubborn Meg Murry travels through a wrinkle in time to rescue her father from a darkness swallowing the universe. Her greatest weapon? Her flaws."},
+{id:"city-ember", t:"The City of Ember", a:"Jeanne DuPrau", f:"novel", g:["6-8"], ages:"10–13", gen:["scifi","mystery","adventure"], cul:[], set:["city"], hero:["kid"], kw:"underground city lights failing blackouts secret message escape", d:"Ember is a city of eternal night, and its great lamps are starting to fail. Two kids find a shredded ancient message that might lead everyone out."},
+{id:"giver", t:"The Giver", a:"Lois Lowry", f:"novel", g:["6-8"], ages:"11–14", gen:["scifi"], cul:[], set:["city"], hero:["kid"], kw:"perfect community memories color choice sameness truth", d:"Jonas lives in a perfect, painless community — until he's chosen to receive the memories of everything given up: color, music, love, and truth. Unforgettable."},
+{id:"tuck-everlasting", t:"Tuck Everlasting", a:"Natalie Babbitt", f:"novel", g:["6-8"], ages:"10–13", gen:["fantasy"], cul:[], set:["nature","past"], hero:["kid"], kw:"girl spring water live forever family wheel choice", d:"Winnie discovers a family who drank from a spring and can never die — and must decide whether living forever is a gift or a trap. A small, perfect book."},
+{id:"bridge-terabithia", t:"Bridge to Terabithia", a:"Katherine Paterson", f:"novel", g:["6-8"], ages:"10–13", gen:["realistic"], cul:[], set:["nature"], hero:["kid"], kw:"friendship imagination kingdom woods running loss growing", d:"Jess and Leslie invent Terabithia, a secret kingdom in the woods where they rule. A beautiful, honest story about friendship, imagination, and loss."},
+{id:"walk-two-moons", t:"Walk Two Moons", a:"Sharon Creech", f:"novel", g:["6-8"], ages:"10–14", gen:["realistic","mystery"], cul:[], set:["nature"], hero:["kid"], kw:"girl road trip grandparents mother stories moccasins missing", d:"On a road trip with her quirky grandparents, Sal retells her friend's mystery — and slowly circles the truth about her own missing mother. Layered and lovely."},
+{id:"maniac-magee", t:"Maniac Magee", a:"Jerry Spinelli", f:"novel", g:["6-8"], ages:"10–13", gen:["realistic"], cul:["black"], set:["city"], hero:["kid","athlete"], kw:"boy legend running homeless town divided knots untangle", d:"Orphan Jeffrey 'Maniac' Magee runs into a town split down the middle by race — and becomes a legend who unties knots nobody else can. Part tall tale, all heart."},
+{id:"hoot", t:"Hoot", a:"Carl Hiaasen", f:"novel", g:["6-8"], ages:"10–13", gen:["realistic","mystery","humor"], cul:[], set:["nature","city"], hero:["kid"], kw:"florida owls construction protest new kid barefoot boy", d:"New kid Roy follows a mysterious barefoot runner and stumbles into a scheme to bulldoze burrowing owls. A funny Florida caper about kids who fight back."},
+{id:"restart", t:"Restart", a:"Gordon Korman", f:"novel", g:["6-8"], ages:"10–13", gen:["realistic"], cul:[], set:["school"], hero:["kid"], kw:"boy amnesia bully second chance roof fall changed", d:"Chase falls off a roof and wakes up with no memory — then discovers he was the school's biggest bully. Who do you become when you can start over?"},
+{id:"benedict-society", t:"The Mysterious Benedict Society", a:"Trenton Lee Stewart", f:"novel", g:["3-5","6-8"], ages:"9–13", gen:["mystery","adventure"], cul:[], set:["city"], hero:["kid"], kw:"gifted orphans tests secret mission academy puzzles team", d:"Four gifted kids pass a series of bizarre tests and go undercover at a sinister academy to stop a mind-bending plot. Puzzles, codes, and found family."},
+{id:"westing-game", t:"The Westing Game", a:"Ellen Raskin", f:"novel", g:["6-8"], ages:"10–14", gen:["mystery"], cul:[], set:["city"], hero:["kid"], kw:"sixteen heirs will clues millions pairs turtle puzzle", d:"An eccentric millionaire dies and leaves his fortune to whichever of sixteen heirs can solve his murder — using only paired clues. The cleverest whodunit in kids' books."},
+{id:"greenglass-house", t:"Greenglass House", a:"Kate Milford", f:"novel", g:["6-8"], ages:"10–13", gen:["mystery"], cul:["chinese"], set:["city"], hero:["kid"], kw:"inn winter smugglers guests secrets adopted map roleplay", d:"On a snowed-in winter break, strange guests keep arriving at Milo's family inn, each hiding secrets about the old smugglers' house itself. A cozy, twisty mystery."},
+{id:"when-reach-you", t:"When You Reach Me", a:"Rebecca Stead", f:"novel", g:["6-8"], ages:"10–14", gen:["mystery","scifi"], cul:[], set:["city"], hero:["kid"], kw:"girl notes future new york 1979 time laughing man key", d:"Miranda starts receiving impossible notes that predict the future and ask for her help. A mind-bending New York mystery that clicks together perfectly."},
+{id:"one-crazy-summer", t:"One Crazy Summer", a:"Rita Williams-Garcia", f:"novel", g:["6-8"], ages:"10–13", gen:["historical","realistic"], cul:["black"], set:["past","city"], hero:["kid"], kw:"sisters oakland 1968 mother poet summer camp black panthers", d:"Delphine and her sisters fly to Oakland in 1968 to meet the mother who left them — a poet who sends them to a Black Panther summer camp. Funny, fierce, and true-feeling."},
+{id:"watsons-birmingham", t:"The Watsons Go to Birmingham—1963", a:"Christopher Paul Curtis", f:"novel", g:["6-8"], ages:"10–13", gen:["historical","humor"], cul:["black"], set:["past"], hero:["kid"], kw:"family road trip michigan alabama brother church history", d:"The Weird Watsons' hilarious road trip from Michigan turns serious when they arrive in Birmingham in the summer of 1963. Funny and heartbreaking at once."},
+{id:"bud-not-buddy", t:"Bud, Not Buddy", a:"Christopher Paul Curtis", f:"novel", g:["6-8"], ages:"9–13", gen:["historical"], cul:["black"], set:["past"], hero:["kid"], kw:"orphan boy depression jazz band father flyers suitcase rules", d:"Armed with a suitcase of clues and his own rules for life, orphan Bud sets out across Depression-era Michigan to find the jazz musician he believes is his father."},
+{id:"roll-of-thunder", t:"Roll of Thunder, Hear My Cry", a:"Mildred D. Taylor", f:"novel", g:["6-8"], ages:"11–14", gen:["historical"], cul:["black"], set:["past"], hero:["kid"], kw:"girl family land mississippi 1933 pride injustice courage", d:"Cassie Logan's family owns their Mississippi land, and in 1933 they'll face anything to keep it. A powerful, essential story of pride and injustice."},
+{id:"harbor-me", t:"Harbor Me", a:"Jacqueline Woodson", f:"novel", g:["6-8"], ages:"10–13", gen:["realistic"], cul:["black","latino"], set:["school"], hero:["kid"], kw:"six kids talking room no adults stories worries safe", d:"Six kids meet weekly in a room with no adults, where their talk turns real: deportation fears, missing parents, growing up. A small safe harbor of a book."},
+{id:"blended", t:"Blended", a:"Sharon M. Draper", f:"novel", g:["6-8"], ages:"10–13", gen:["realistic"], cul:["black"], set:["city"], hero:["kid"], kw:"girl piano divorce two houses identity halves whole", d:"Eleven-year-old Isabella shuttles between her divorced parents' very different worlds, feeling split in half — until events force the question of who she really is."},
+{id:"out-of-my-mind", t:"Out of My Mind", a:"Sharon M. Draper", f:"novel", g:["6-8"], ages:"10–14", gen:["realistic"], cul:["disability"], set:["school"], hero:["kid"], kw:"girl cerebral palsy cannot speak brilliant computer voice quiz team", d:"Melody has a photographic memory and the sharpest mind in school — but cerebral palsy means she's never spoken a word. Then a computer gives her a voice."},
+{id:"fish-in-tree", t:"Fish in a Tree", a:"Lynda Mullaly Hunt", f:"novel", g:["3-5","6-8"], ages:"9–13", gen:["realistic"], cul:["disability"], set:["school"], hero:["kid"], kw:"girl dyslexia reading hiding smart teacher chess possibilities", d:"Ally has hidden her inability to read behind class-clown chaos at school after school — until one teacher sees the bright, creative mind underneath."},
+{id:"rain-reign", t:"Rain Reign", a:"Ann M. Martin", f:"novel", g:["3-5","6-8"], ages:"9–13", gen:["realistic"], cul:["disability"], set:["city","nature"], hero:["kid"], kw:"girl autism homonyms dog lost storm rules honest", d:"Rose loves homonyms, rules, and her dog Rain. When Rain goes missing in a hurricane, Rose must break her own rules to do what's right. Honest and moving."},
+{id:"song-for-whale", t:"Song for a Whale", a:"Lynne Kelly", f:"novel", g:["3-5","6-8"], ages:"9–13", gen:["realistic","adventure"], cul:["disability"], set:["nature"], hero:["kid","scientist"], kw:"deaf girl whale lonely frequency radio journey sign language", d:"Deaf tech-whiz Iris learns about a whale who sings at a frequency no other whale can hear — and plans a cross-country journey to sing back to him."},
+{id:"insignificant-cactus", t:"Insignificant Events in the Life of a Cactus", a:"Dusti Bowling", f:"novel", g:["3-5","6-8"], ages:"9–13", gen:["realistic","mystery","humor"], cul:["disability"], set:["nature"], hero:["kid"], kw:"girl no arms arizona theme park soccer tarantulas mystery friend", d:"Born without arms, Aven moves to a rundown Arizona theme park and teams up with a boy with Tourette's to crack the park's mystery. Funny, feisty, fantastic."},
+{id:"pie-in-sky", t:"Pie in the Sky", a:"Remy Lai", f:"novel", g:["3-5","6-8"], ages:"9–13", gen:["realistic","humor"], cul:["chinese"], set:["city"], hero:["kid"], kw:"boy australia immigrant english cakes brother baking grief", d:"Newly arrived in Australia, Jingwen feels like an alien who can't speak the language — so he bakes his way through his dad's dream cake list. Comics-sprinkled, funny, and tender."},
+{id:"listen-slowly", t:"Listen, Slowly", a:"Thanhhà Lại", f:"novel", g:["6-8"], ages:"10–13", gen:["realistic"], cul:["vietnamese"], set:["nature"], hero:["kid"], kw:"girl california vietnam summer grandmother roots language", d:"California girl Mai is dragged to Vietnam for the summer as her grandmother seeks answers about the war. Slowly, the country she resisted becomes part of her."},
+{id:"kira-kira", t:"Kira-Kira", a:"Cynthia Kadohata", f:"novel", g:["6-8"], ages:"11–14", gen:["realistic","historical"], cul:["japanese"], set:["past"], hero:["kid"], kw:"sisters georgia glittering japanese american family hope", d:"Katie's big sister Lynn taught her to see the world as kira-kira — glittering. When Lynn falls ill, Katie must carry that shine for her whole family. A Newbery winner."},
+{id:"heart-samurai", t:"Heart of a Samurai", a:"Margi Preus", f:"novel", g:["6-8"], ages:"10–14", gen:["historical","adventure"], cul:["japanese"], set:["past"], hero:["kid"], kw:"boy shipwreck whaling ship america japan 1841 true story", d:"Shipwrecked in 1841, young Manjiro is rescued by an American whaling ship and becomes the first Japanese person to visit America. Based on an astonishing true life."},
+{id:"single-shard", t:"A Single Shard", a:"Linda Sue Park", f:"novel", g:["6-8"], ages:"10–14", gen:["historical"], cul:["korean"], set:["past"], hero:["kid"], kw:"orphan korea pottery master apprentice journey courage", d:"In 12th-century Korea, orphan Tree-ear dreams of making celadon pottery and undertakes a long, dangerous journey to prove his master's art. A quiet Newbery masterpiece."},
+{id:"stand-up-yumi", t:"Stand Up, Yumi Chung!", a:"Jessica Kim", f:"novel", g:["3-5","6-8"], ages:"9–13", gen:["realistic","humor"], cul:["korean"], set:["city"], hero:["kid"], kw:"girl comedy camp secret identity restaurant jokes brave", d:"Shy Yumi dreams of stand-up comedy, but her Korean immigrant parents expect test scores. When she's mistaken for another camper at comedy camp, she takes the stage."},
+{id:"gauntlet", t:"The Gauntlet", a:"Karuna Riazi", f:"novel", g:["3-5","6-8"], ages:"9–12", gen:["fantasy","adventure"], cul:["southasian","middleeastern"], set:["magic"], hero:["kid"], kw:"girl trapped board game brother puzzles giant city sand", d:"Farah and her friends are pulled into a magical mechanical board game that has swallowed her little brother — win the challenges or be trapped forever. Jumanji with steampunk sparkle."},
+{id:"amal-unbound", t:"Amal Unbound", a:"Aisha Saeed", f:"novel", g:["6-8"], ages:"10–14", gen:["realistic"], cul:["southasian"], set:["city"], hero:["kid"], kw:"girl pakistan teacher dream servant landlord courage freedom", d:"Amal dreams of becoming a teacher — until one mistake forces her into servitude at a powerful landlord's estate. A brave girl's fight for her future in Pakistan."},
+{id:"night-diary", t:"The Night Diary", a:"Veera Hiranandani", f:"novel", g:["6-8"], ages:"10–14", gen:["historical"], cul:["southasian"], set:["past"], hero:["kid"], kw:"girl india 1947 partition letters mother journey home half", d:"In 1947, as India splits in two, Nisha's family must flee their home. She tells the dangerous journey in letters to the mother she never knew. Luminous and moving."},
+{id:"save-me-seat", t:"Save Me a Seat", a:"Sarah Weeks & Gita Varadarajan", f:"novel", g:["3-5","6-8"], ages:"9–12", gen:["realistic"], cul:["southasian"], set:["school"], hero:["kid"], kw:"two boys new kid india lunch bully one week friendship", d:"Ravi just moved from India; Joe has been here all along. Over one school week, told in both their voices, a bully pushes them toward an unexpected alliance."},
+{id:"long-walk-water", t:"A Long Walk to Water", a:"Linda Sue Park", f:"novel", g:["6-8"], ages:"10–14", gen:["realistic","historical"], cul:["african"], set:["nature","past"], hero:["kid"], kw:"sudan two stories wells walking survival lost boy true", d:"Two Sudanese kids, decades apart: Nya walks hours daily for water; Salva walks across Africa to survive war. Their stories meet in a way that will stay with you. Based on truth."},
+{id:"tristan-strong", t:"Tristan Strong Punches a Hole in the Sky", a:"Kwame Mbalia", f:"novel", g:["6-8"], ages:"10–14", gen:["fantasy","adventure"], cul:["black"], set:["magic"], hero:["kid","powers"], kw:"boy boxing grief gods folk heroes john henry stories burning sea", d:"Grieving Tristan punches a hole into a world where African American folk heroes and African gods are real — and at war. His weapon? The power of stories."},
+{id:"small-spaces", t:"Small Spaces", a:"Katherine Arden", f:"novel", g:["6-8"], ages:"10–13", gen:["mystery","fantasy"], cul:[], set:["nature"], hero:["kid"], kw:"scarecrows fog bus broken down creepy book smiling man brave", d:"Ollie's school bus breaks down by a foggy farm, and the scarecrows... move. Deliciously creepy — scary enough for goosebumps, safe enough for lights-out."},
+{id:"nevermoor", t:"Nevermoor: The Trials of Morrigan Crow", a:"Jessica Townsend", f:"novel", g:["3-5","6-8"], ages:"9–13", gen:["fantasy","adventure"], cul:[], set:["magic"], hero:["kid"], kw:"cursed girl trials secret city umbrella giant cat hotel", d:"Cursed Morrigan Crow is destined to die on her eleventh birthday — until a whirlwind stranger whisks her to the secret city of Nevermoor to compete for a new life."},
+{id:"keeper-lost-cities", t:"Keeper of the Lost Cities", a:"Shannon Messenger", f:"novel", g:["3-5","6-8"], ages:"9–13", gen:["fantasy","adventure"], cul:[], set:["magic"], hero:["kid","powers"], kw:"girl telepath elves hidden world memories secrets school", d:"Sophie has always heard thoughts she shouldn't — because she's secretly an elf, hidden in the human world with dangerous memories locked in her mind. A mega-hit series starter."},
+{id:"fablehaven", t:"Fablehaven", a:"Brandon Mull", f:"novel", g:["3-5","6-8"], ages:"9–13", gen:["fantasy","adventure"], cul:[], set:["magic","nature"], hero:["kid"], kw:"siblings grandparents preserve magical creatures fairies rules midsummer", d:"Kendra and Seth discover their grandparents' estate is a secret preserve for magical creatures — where breaking the rules wakes things much worse than fairies."},
+{id:"false-prince", t:"The False Prince", a:"Jennifer A. Nielsen", f:"novel", g:["6-8"], ages:"10–14", gen:["adventure","fantasy"], cul:[], set:["magic","past"], hero:["kid"], kw:"orphan nobleman plot imposter throne secrets sword clever", d:"A nobleman plucks four orphans and will train one to impersonate the kingdom's lost prince. Defiant, clever Sage has secrets of his own. Twists you won't see coming."},
+{id:"howls-castle", t:"Howl's Moving Castle", a:"Diana Wynne Jones", f:"novel", g:["6-8"], ages:"10–14", gen:["fantasy","humor"], cul:[], set:["magic"], hero:["kid","powers"], kw:"girl curse old woman wizard walking castle fire demon", d:"Cursed into an old woman by a witch, Sophie marches into the moving castle of the vain wizard Howl and declares herself the cleaning lady. Funny, romantic, magical."},
+{id:"ella-enchanted", t:"Ella Enchanted", a:"Gail Carson Levine", f:"novel", g:["3-5","6-8"], ages:"9–13", gen:["fantasy","humor"], cul:[], set:["magic"], hero:["kid"], kw:"girl curse obedience fairy tale cinderella ogres clever", d:"At birth, Ella was 'gifted' with obedience — she must obey any order. Her quest to break the curse turns Cinderella into a story about winning your own freedom."},
+{id:"dragon-pearl", t:"Dragon Pearl", a:"Yoon Ha Lee", f:"novel", g:["6-8"], ages:"10–14", gen:["scifi","fantasy","adventure"], cul:["korean"], set:["space"], hero:["kid","powers"], kw:"girl fox spirit space brother missing ghost ship shapeshifter", d:"Min, a fox spirit hiding her powers, stows away across the galaxy to clear her brother's name and find the legendary Dragon Pearl. Korean mythology meets space opera."},
+{id:"paola-santiago", t:"Paola Santiago and the River of Tears", a:"Tehlor Kay Mejia", f:"novel", g:["6-8"], ages:"10–14", gen:["fantasy","adventure"], cul:["latino"], set:["magic","nature"], hero:["kid","scientist"], kw:"girl science llorona river missing friend monsters legend", d:"Science-loving Paola doesn't believe her mom's La Llorona legends — until her best friend vanishes by the river and the old stories come hunting. Myth meets space-nerd courage."},
+{id:"sal-gabi", t:"Sal and Gabi Break the Universe", a:"Carlos Hernandez", f:"novel", g:["6-8"], ages:"10–14", gen:["scifi","humor"], cul:["latino"], set:["school","city"], hero:["kid","powers"], kw:"boy magician holes universe chicken class president cuban funny", d:"Sal can reach into other universes — which is how a raw chicken ends up in a bully's locker. With unstoppable Gabi, he might accidentally break reality. Hilarious Cuban-American sci-fi."},
+{id:"merci-suarez", t:"Merci Suárez Changes Gears", a:"Meg Medina", f:"novel", g:["6-8"], ages:"10–13", gen:["realistic"], cul:["latino"], set:["school","city"], hero:["kid"], kw:"girl scholarship bike grandfather forgetting family florida", d:"Merci juggles her scholarship school's mean girls while her beloved grandfather Lolo starts acting strangely. A Newbery-winning story of family holding tight through change."},
+{id:"refugee-gratz", t:"Refugee", a:"Alan Gratz", f:"novel", g:["6-8"], ages:"10–14", gen:["historical","adventure"], cul:["middleeastern"], set:["past"], hero:["kid"], kw:"three kids journeys escape nazi germany cuba syria hope connected", d:"Three kids, three eras — fleeing Nazi Germany, Castro's Cuba, and war-torn Syria — three journeys that connect in one breathtaking finish. Impossible to put down."},
+{id:"war-saved-life", t:"The War That Saved My Life", a:"Kimberly Brubaker Bradley", f:"novel", g:["6-8"], ages:"10–14", gen:["historical"], cul:["disability"], set:["past","nature"], hero:["kid"], kw:"girl clubfoot london evacuation pony freedom fierce family", d:"Ada has never left her London flat because of her twisted foot — until the war evacuation offers escape, a pony, and the first person to believe in her."},
+{id:"al-capone-shirts", t:"Al Capone Does My Shirts", a:"Gennifer Choldenko", f:"novel", g:["6-8"], ages:"10–14", gen:["historical","humor"], cul:["disability"], set:["past"], hero:["kid"], kw:"boy alcatraz island prison sister autism 1935 schemes", d:"Moose lives on Alcatraz Island in 1935, where his dad guards the cons and his sister needs him most. A funny, big-hearted slice of the strangest address in America."},
+{id:"hello-universe", t:"Hello, Universe", a:"Erin Entrada Kelly", f:"novel", g:["3-5","6-8"], ages:"9–13", gen:["realistic"], cul:["filipino"], set:["nature","city"], hero:["kid"], kw:"boy well bully guinea pig fate four kids shy deaf friend", d:"A bully drops Virgil's backpack — guinea pig included — down a well, and fate weaves four unlikely kids together to find him. A Newbery winner about quiet courage."},
+{id:"lalani", t:"Lalani of the Distant Sea", a:"Erin Entrada Kelly", f:"novel", g:["3-5","6-8"], ages:"9–13", gen:["fantasy","adventure"], cul:["filipino"], set:["magic","nature"], hero:["kid"], kw:"girl island mountain sea voyage legends courage mother", d:"On an island ruled by a menacing mountain, Lalani sails into the forbidden sea to find the legendary land that could save her mother. A folktale-flavored quest inspired by Filipino mythology."},
+{id:"wednesday-wars", t:"The Wednesday Wars", a:"Gary D. Schmidt", f:"novel", g:["6-8"], ages:"11–14", gen:["historical","humor"], cul:[], set:["past","school"], hero:["kid"], kw:"boy 1967 shakespeare teacher rats cream puffs vietnam year", d:"Every Wednesday, Holling is stuck alone with the teacher he's sure hates him — and Shakespeare. A funny, surprisingly moving year in 1967 suburbia."},
+{id:"mixed-up-files", t:"From the Mixed-Up Files of Mrs. Basil E. Frankweiler", a:"E.L. Konigsburg", f:"novel", g:["3-5","6-8"], ages:"9–13", gen:["mystery","adventure"], cul:[], set:["city"], hero:["kid"], kw:"runaways museum hiding fountain statue angel secret new york", d:"Claudia runs away in style — to live secretly inside the Metropolitan Museum of Art, where an angel statue holds a mystery. The classic museum-sleepover fantasy."},
+{id:"my-side-mountain", t:"My Side of the Mountain", a:"Jean Craighead George", f:"novel", g:["6-8"], ages:"10–13", gen:["adventure"], cul:[], set:["nature"], hero:["kid"], kw:"boy runs away mountain survival falcon tree house wilderness alone", d:"Sam runs away to the Catskill Mountains and truly lives off the land — hollow-tree home, trained falcon, acorn flour. The ultimate wilderness daydream."},
+{id:"island-blue-dolphins", t:"Island of the Blue Dolphins", a:"Scott O'Dell", f:"novel", g:["6-8"], ages:"10–14", gen:["historical","adventure"], cul:["native"], set:["nature","past"], hero:["kid"], kw:"girl alone island survival ocean dogs years courage true", d:"Left behind on her island home, Karana survives alone for years — building shelter, taming a wild dog, making peace with the sea. Based on a true story."},
+{id:"among-hidden", t:"Among the Hidden", a:"Margaret Peterson Haddix", f:"novel", g:["6-8"], ages:"10–13", gen:["scifi"], cul:[], set:["nature"], hero:["kid"], kw:"third child illegal hidden attic window another shadow rebellion", d:"In a world where families may have only two children, Luke is an illegal third — until he glimpses another hidden child's face in a neighbor's window. Tense and gripping."},
+{id:"mrs-frisby", t:"Mrs. Frisby and the Rats of NIMH", a:"Robert C. O'Brien", f:"novel", g:["3-5","6-8"], ages:"9–13", gen:["fantasy","animals","scifi"], cul:[], set:["nature"], hero:["animal"], kw:"mouse mother sick son rats intelligent lab escape plan", d:"To save her sick son, widowed mouse Mrs. Frisby seeks help from the mysterious rats of NIMH — escaped lab rats with human-level intelligence and a grand plan."},
+{id:"warriors-wild", t:"Warriors: Into the Wild", a:"Erin Hunter", f:"novel", g:["3-5","6-8"], ages:"9–13", gen:["fantasy","animals","adventure"], cul:[], set:["nature"], hero:["animal"], kw:"cat clans forest housecat prophecy loyalty battles wild", d:"House cat Rusty ventures into the forest and joins ThunderClan, entering a world of warrior cats, rival clans, and ancient prophecy. The series cat-lovers devour by the dozen."},
+{id:"breadwinner", t:"The Breadwinner", a:"Deborah Ellis", f:"novel", g:["6-8"], ages:"10–14", gen:["realistic"], cul:["middleeastern"], set:["city"], hero:["kid"], kw:"girl afghanistan disguise boy market family father brave", d:"When her father is arrested in Taliban-ruled Kabul, eleven-year-old Parvana cuts her hair and works the market disguised as a boy to feed her family. Courage, page after page."}
+];
+/* ═══════════════════════════════════════════════════════════════
+   APP LOGIC — you shouldn't need to edit below this line
+═══════════════════════════════════════════════════════════════ */
+"use strict";
+
+/* ── tiny helpers ── */
+const $  = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = {
+  get(k, fb){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; }catch(e){ return fb; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+const GEN_EMOJI = {fantasy:"🏰", scifi:"🚀", adventure:"🗺️", humor:"😂", realistic:"💛", mystery:"🔎",
+  historical:"⏳", sports:"🏀", animals:"🐾", nonfiction:"🌟", verse:"📝"};
+const FALLBACK_BG = ["#FFE9AF","#CDEDF0","#F3EFFF","#E1F5DC","#FFDAD6"];
+const artBg = key => FALLBACK_BG[Math.abs([...String(key)].reduce((s,c)=>s+c.charCodeAt(0),0) * 7) % FALLBACK_BG.length];
+
+/* colorful no-photo art strip used on all grid cards (covers load only in the pop-up) */
+function artEl(emoji, key){
+  const div = document.createElement("div");
+  div.className = "card-art";
+  div.style.background = artBg(key);
+  div.textContent = emoji || "📖";
+  div.setAttribute("aria-hidden", "true");
+  return div;
+}
+
+/* ═══════════ COVER LOOKUP (only when a book pop-up opens) ═══════════ */
+const coverCache = store.get("bb_covers_v1", {});   // {bookId: url | "x"}
+function saveCoverCache(){ store.set("bb_covers_v1", coverCache); }
+
+function tryImage(url){
+  return new Promise(res => {
+    const img = new Image();
+    img.onload = () => res(url);
+    img.onerror = () => res(null);
+    img.src = url;
+  });
+}
+async function findCoverByTitle(book){
+  try{
+    const u = "https://openlibrary.org/search.json?limit=5&fields=cover_i" +
+      "&title=" + encodeURIComponent(book.t) + "&author=" + encodeURIComponent(book.a.split("&")[0].trim());
+    const r = await fetch(u);
+    if (!r.ok) return null;
+    const data = await r.json();
+    const doc = (data.docs || []).find(d => d.cover_i);
+    return doc ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg` : null;
+  }catch(e){ return null; }
+}
+async function resolveCover(book){
+  if (coverCache[book.id]) return coverCache[book.id] === "x" ? null : coverCache[book.id];
+  let url = null;
+  if (book.isbn) url = await tryImage(`https://covers.openlibrary.org/b/isbn/${book.isbn}-L.jpg?default=false`);
+  if (!url) url = await findCoverByTitle(book);
+  coverCache[book.id] = url || "x";
+  saveCoverCache();
+  return url;
+}
+function coverFallbackEl(title, emoji){
+  const fb = document.createElement("div");
+  fb.className = "cover-fallback";
+  fb.style.background = artBg(title);
+  fb.innerHTML = `<span>${emoji || "📖"}</span>${esc(title)}`;
+  return fb;
+}
+async function mountCover(holder, book){
+  holder.innerHTML = `<div class="cover-loading" aria-hidden="true">📖<br><span>finding<br>cover…</span></div>`;
+  const url = await resolveCover(book);
+  if (!holder.isConnected) return;
+  holder.innerHTML = "";
+  if (url){
+    const img = document.createElement("img");
+    img.className = "cover"; img.alt = `Cover of ${book.t}`; img.src = url;
+    img.addEventListener("error", () => img.replaceWith(coverFallbackEl(book.t, GEN_EMOJI[book.gen[0]])));
+    holder.appendChild(img);
+  } else {
+    holder.appendChild(coverFallbackEl(book.t, GEN_EMOJI[book.gen[0]]));
+  }
+}
+
+/* ═══════════ REVIEWS (Firebase if configured, else this device) ═══════════ */
+const Reviews = {
+  db: null, shared: false, summary: {},   // summary: {bookId:{sum,count}}
+
+  async init(){
+    if (CONFIG.firebase && CONFIG.firebase.apiKey){
+      try{
+        await this.loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
+        await this.loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js");
+        firebase.initializeApp(CONFIG.firebase);
+        this.db = firebase.firestore();
+        this.shared = true;
+      }catch(e){ console.warn("Firebase not loaded — using device-only ratings.", e); }
+    }
+    await this.buildSummary();
+  },
+  loadScript(src){
+    return new Promise((res, rej) => {
+      const s = document.createElement("script");
+      s.src = src; s.onload = res; s.onerror = rej;
+      document.head.appendChild(s);
+    });
+  },
+  async all(){
+    if (this.shared){
+      const snap = await this.db.collection("reviews").get();
+      return snap.docs.map(d => d.data());
+    }
+    return store.get("bb_reviews_v1", []);
+  },
+  async forBook(id){
+    let list;
+    if (this.shared){
+      const snap = await this.db.collection("reviews").where("bookId","==",id).get();
+      list = snap.docs.map(d => d.data());
+    } else {
+      list = store.get("bb_reviews_v1", []).filter(r => r.bookId === id);
+    }
+    return list.sort((a,b) => (b.ts||0) - (a.ts||0));
+  },
+  async add(review){
+    if (this.shared){
+      await this.db.collection("reviews").add(review);
+    } else {
+      const list = store.get("bb_reviews_v1", []);
+      list.push(review);
+      store.set("bb_reviews_v1", list);
+    }
+    const s = this.summary[review.bookId] || {sum:0, count:0};
+    s.sum += review.stars; s.count += 1;
+    this.summary[review.bookId] = s;
+  },
+  async buildSummary(){
+    try{
+      const list = await this.all();
+      const sum = {};
+      for (const r of list){
+        const s = sum[r.bookId] || {sum:0, count:0};
+        s.sum += r.stars; s.count += 1;
+        sum[r.bookId] = s;
+      }
+      this.summary = sum;
+    }catch(e){ console.warn("Could not load ratings", e); }
+  },
+  avg(id){
+    const s = this.summary[id];
+    return s && s.count ? {avg: s.sum / s.count, count: s.count} : null;
+  }
+};
+const myRatings = {
+  has: id => !!store.get("bb_my_v1", {})[id],
+  mark(id){ const m = store.get("bb_my_v1", {}); m[id] = true; store.set("bb_my_v1", m); }
+};
+
+/* ═══════════ DREAM-BOOK SEARCH (no AI needed — a big synonym map) ═══════════ */
+const STOP = new Set(("a an the and or of in on for with about to i me my is are was want like love need some any " +
+  "book books story stories read reading main character characters kid kids child children please find good great " +
+  "that has where who featuring feature protagonist hero year old grade").split(" "));
+
+/* canonical themes → the words people type for them + what they mean on our shelf + words for the big library */
+const THEMES = {
+  girl:      {syn:["girl","girls","female","woman","women","heroine","princess","queen","she","her","daughter","sister","sisters"], kw:["girl","sisters","princess"], live:"girl"},
+  boy:       {syn:["boy","boys","male","man","prince","son","brother","brothers","he","him"], kw:["boy","brother"], live:"boy"},
+  journey:   {syn:["travel","traveling","travelling","traveler","journey","journeys","trip","voyage","quest","explore","explorer","exploring","expedition","sail","sailing","wander","world","countries","migrate","migration"], gen:["adventure"], kw:["journey","voyage","road","trip","island","travel"], live:"travel journey adventure"},
+  magic:     {syn:["magic","magical","wizard","wizards","witch","witches","fairy","fairies","unicorn","unicorns","spell","spells","enchanted","dragon","dragons","myth","myths","mythology","gods","curse","cursed","folktale","folklore"], gen:["fantasy"], set:["magic"], kw:["magic","dragon","wizard","witch","curse","unicorn","fairy"], live:"magic fantasy"},
+  space:     {syn:["space","planet","planets","alien","aliens","rocket","rockets","astronaut","astronauts","galaxy","stars","mars","moon","spaceship"], gen:["scifi"], set:["space"], kw:["space","rocket","moon","planet"], live:"space"},
+  robot:     {syn:["robot","robots","android"], gen:["scifi"], hero:["robot"], kw:["robot"], live:"robot"},
+  animal:    {syn:["animal","animals","dog","dogs","puppy","cat","cats","kitten","mouse","mice","bear","bears","wolf","pig","bunny","rabbit","rabbits","horse","horses","bird","birds","owl","penguin","penguins","fish","whale","whales","shark","sharks","dinosaur","dinosaurs","pet","pets","insects","monkey"], gen:["animals"], hero:["animal"], kw:["dog","cat","mouse","bear","rabbit","bird","whale","shark","dinosaur","penguin","owl","pig","pets"], live:"animals"},
+  funny:     {syn:["funny","humor","humour","hilarious","silly","laugh","laughs","comedy","jokes","goofy"], gen:["humor"], kw:["funny","silly","jokes"], live:"funny humor"},
+  mystery:   {syn:["mystery","mysteries","detective","detectives","clue","clues","spy","spies","secret","secrets","solve","puzzle","puzzles","whodunit"], gen:["mystery"], kw:["detective","clues","puzzle","secret","mystery"], live:"mystery"},
+  spooky:    {syn:["scary","spooky","ghost","ghosts","haunted","creepy","halloween","monster","monsters","zombie","zombies"], kw:["spooky","ghosts","monster","creepy","scary"], live:"spooky ghost"},
+  sports:    {syn:["sports","sport","soccer","football","basketball","baseball","hockey","tennis","gymnastics","swimming","swim","running","track","skate","skating","derby","athlete","athletes"], gen:["sports"], hero:["athlete"], kw:["soccer","basketball","running","swimming","derby","track"], live:"sports"},
+  school:    {syn:["school","teacher","teachers","class","classroom","classmates","homework","recess"], set:["school"], kw:["school","teacher","class"], live:"school"},
+  friends:   {syn:["friend","friends","friendship","bff"], kw:["friends","friendship","friend"], live:"friendship"},
+  family:    {syn:["family","families","mom","mother","dad","father","grandma","grandmother","grandpa","grandfather","sibling","siblings","parents","cousins","baby"], gen:["realistic"], kw:["family","grandma","grandmother","grandfather","mother","father","brother","sisters"], live:"family"},
+  history:   {syn:["history","historical","past","olden","ancient","war","wwii","medieval","knights","castle","castles","pioneer","egypt","rome","vikings","1800s","1900s"], gen:["historical"], set:["past"], kw:["history","war","pioneer","castle"], live:"history historical"},
+  pirates:   {syn:["pirate","pirates","treasure"], gen:["adventure"], kw:["treasure","pirate","island","map"], live:"pirate treasure"},
+  nature:    {syn:["nature","forest","woods","jungle","ocean","sea","mountain","mountains","island","islands","wilderness","camping","outdoors","garden","river","farm","desert","snow","winter"], set:["nature"], kw:["forest","ocean","island","mountain","wilderness","farm","winter","snow","river"], live:"nature outdoors"},
+  survival:  {syn:["survival","survive","stranded","lost","shipwreck","wild"], gen:["adventure"], kw:["survival","wilderness","alone","island"], live:"survival"},
+  science:   {syn:["science","scientist","scientists","invention","inventions","inventor","inventors","experiment","experiments","stem","engineer","engineering","math","coding","technology"], hero:["scientist"], kw:["science","invention","inventor","experiments","engineering"], live:"science"},
+  true:      {syn:["true","real","nonfiction","biography","biographies","facts","factual"], gen:["nonfiction"], kw:["true"], live:"nonfiction true story"},
+  feelings:  {syn:["feelings","sad","emotional","kindness","kind","brave","bravery","courage","bully","bullies","bullying","shy","worry","worries","anxiety","grief","hope","confidence","fitting","belonging"], gen:["realistic"], kw:["feelings","brave","kindness","shy","worry","hope","bully","belonging","confidence"], live:"feelings friendship"},
+  newkid:    {syn:["new","moving","moved","immigrant","immigrants","immigration","refugee","refugees"], kw:["new kid","immigrant","refugee","moving"], live:"immigrant new kid"},
+  poems:     {syn:["poem","poems","poetry","rhyme","rhymes","rhyming","verse"], gen:["verse"], kw:["rhyme","poem"], live:"poetry"},
+  superhero: {syn:["superhero","superheroes","powers","superpowers","power"], hero:["powers"], kw:["superhero","powers"], live:"superhero"},
+  fairytale: {syn:["fairytale","fairytales","cinderella","princesses"], gen:["fantasy"], kw:["fairy tale","princess"], live:"fairy tale"},
+  food:      {syn:["food","cooking","baking","cook","bake","recipes","candy","chocolate","kitchen"], kw:["food","cooking","baking","candy","chocolate"], live:"food cooking"},
+  music:     {syn:["music","musical","song","songs","singing","dance","dancing","drums","guitar","piano"], kw:["music","dance","singing","drums","piano"], live:"music"},
+  art:       {syn:["art","artist","drawing","draw","painting","paint"], kw:["art","drawing"], live:"art"},
+  /* book types */
+  f_picture: {syn:["picture"], f:"picture"},
+  f_graphic: {syn:["graphic","comic","comics","manga","cartoon","cartoons"], f:"graphic", live:"graphic novel"},
+  f_chapter: {syn:["chapter"], f:"chapter", live:"chapter book"},
+  f_novel:   {syn:["novel","novels"], f:"novel"},
+  /* cultures */
+  c_black:   {syn:["black"], cul:["black"]},
+  c_latino:  {syn:["latino","latina","latinx","hispanic","mexican","mexico","cuban","spanish","puerto"], cul:["latino"], live:"latino"},
+  c_chinese: {syn:["chinese","china","taiwanese","taiwan"], cul:["chinese"], live:"chinese"},
+  c_korean:  {syn:["korean","korea"], cul:["korean"], live:"korean"},
+  c_japanese:{syn:["japanese","japan"], cul:["japanese"], live:"japanese"},
+  c_sasian:  {syn:["indian","india","pakistani","pakistan","desi","bangladeshi"], cul:["southasian"], live:"south asian"},
+  c_viet:    {syn:["vietnamese","vietnam"], cul:["vietnamese"], live:"vietnamese"},
+  c_mideast: {syn:["muslim","arab","arabic","persian","afghan","syrian","ramadan"], cul:["middleeastern"], live:"muslim"},
+  c_native:  {syn:["native","indigenous","cherokee","navajo","powwow"], cul:["native"], live:"native american"},
+  c_african: {syn:["african","africa","nigerian","ghana","kenyan","sudan"], cul:["african"], live:"african"},
+  c_filipino:{syn:["filipino","philippines"], cul:["filipino"], live:"filipino"},
+  c_disability:{syn:["deaf","blind","wheelchair","autism","autistic","dyslexia","dyslexic","disability","disabilities","disabled"], cul:["disability"], live:"disability"},
+};
+const SYN = {};   // word → theme key
+for (const [key, t] of Object.entries(THEMES)) for (const w of t.syn) SYN[w] = key;
+
+function tokenize(q){
+  return q.toLowerCase().replace(/[^a-z0-9\s'-]/g, " ").split(/[\s,]+/).filter(w => w && !STOP.has(w));
+}
+function parseQuery(q){
+  const themes = new Set(), raw = [];
+  for (const w of tokenize(q)){
+    const base = w.length > 4 && w.endsWith("s") && SYN[w.slice(0,-1)] ? w.slice(0,-1) : w;
+    if (SYN[base]) themes.add(SYN[base]);
+    else if (SYN[w]) themes.add(SYN[w]);
+    else raw.push(w);
+  }
+  return {themes: [...themes].map(k => THEMES[k]), raw, empty: !themes.size && !raw.length};
+}
+function scoreBook(b, parsed, qLower){
+  let s = 0;
+  const hay = (b.t + " " + b.a).toLowerCase();
+  if (qLower.length >= 3 && hay.includes(qLower)) s += 8;           // typed the actual title/author
+  for (const w of parsed.raw){
+    if (hay.includes(w)) s += 3;
+    else if (b.kw.includes(w)) s += 2;
+    else if (b.d.toLowerCase().includes(w)) s += 1;
+  }
+  for (const t of parsed.themes){
+    if (t.f && b.f === t.f) s += 3;
+    if (t.gen && t.gen.some(g => b.gen.includes(g))) s += 3;
+    if (t.set && t.set.some(x => b.set.includes(x))) s += 3;
+    if (t.hero && t.hero.some(x => b.hero.includes(x))) s += 3;
+    if (t.cul && t.cul.some(x => (b.cul||[]).includes(x))) s += 4;
+    if (t.kw && t.kw.some(k => b.kw.includes(k))) s += 2;
+  }
+  return s;
+}
+
+/* ═══════════ FILTERS + CURATED GRID ═══════════ */
+const state = { grade:null, format:null, genres:new Set(), cultures:new Set(), q:"", sort:"az" };
+const CHUNK = 90;
+let gridList = [], gridShown = 0;
+
+function buildChips(){
+  const mk = (wrap, labels, kind, multi) => {
+    const box = $(wrap);
+    const entries = [["__all", "All"], ...Object.entries(labels)];
+    for (const [val, label] of entries){
+      const b = document.createElement("button");
+      b.className = "chip"; b.textContent = label;
+      b.dataset.val = val; b.setAttribute("aria-pressed", val === "__all" ? "true" : "false");
+      b.addEventListener("click", () => {
+        if (multi){
+          const set = state[kind];
+          if (val === "__all"){ set.clear(); }
+          else { set.has(val) ? set.delete(val) : set.add(val); }
+        } else {
+          state[kind] = (val === "__all" || state[kind] === val) ? null : val;
+        }
+        syncChips(); refresh();
+      });
+      box.appendChild(b);
+    }
+  };
+  mk("#chips-grade",  GRADE_LABELS,  "grade",   false);
+  mk("#chips-format", FORMAT_LABELS, "format",  false);
+  mk("#chips-genre",  GENRE_LABELS,  "genres",  true);
+  mk("#chips-culture",CULTURE_LABELS,"cultures",true);
+}
+function syncChips(){
+  const syncSingle = (wrap, cur) => $$(".chip", $(wrap)).forEach(b =>
+    b.setAttribute("aria-pressed", String(cur === null ? b.dataset.val === "__all" : b.dataset.val === cur)));
+  const syncMulti = (wrap, set) => $$(".chip", $(wrap)).forEach(b =>
+    b.setAttribute("aria-pressed", String(set.size === 0 ? b.dataset.val === "__all" : set.has(b.dataset.val))));
+  syncSingle("#chips-grade", state.grade);
+  syncSingle("#chips-format", state.format);
+  syncMulti("#chips-genre", state.genres);
+  syncMulti("#chips-culture", state.cultures);
+}
+function matchesChips(b){
+  if (state.grade && !b.g.includes(state.grade)) return false;
+  if (state.format && b.f !== state.format) return false;
+  if (state.genres.size && ![...state.genres].some(g => b.gen.includes(g))) return false;
+  if (state.cultures.size && ![...state.cultures].some(c => (b.cul||[]).includes(c))) return false;
+  return true;
+}
+function sortBooks(list){
+  const az = (a,b) => a.t.localeCompare(b.t);
+  if (state.sort === "rated"){
+    return list.sort((a,b) => {
+      const ra = Reviews.avg(a.id), rb = Reviews.avg(b.id);
+      if (!ra && !rb) return az(a,b);
+      if (!ra) return 1; if (!rb) return -1;
+      return (rb.avg - ra.avg) || (rb.count - ra.count) || az(a,b);
+    });
+  }
+  return list.sort(az);
+}
+function cardEl(book){
+  const card = document.createElement("button");
+  card.className = "book-card";
+  card.setAttribute("aria-haspopup", "dialog");
+  card.appendChild(artEl(GEN_EMOJI[book.gen[0]], book.id));
+  const r = Reviews.avg(book.id);
+  card.insertAdjacentHTML("beforeend", `
+    <div class="book-title">${esc(book.t)}</div>
+    <div class="book-author">by ${esc(book.a)}</div>
+    <div class="badges">
+      <span class="badge gold">Gr ${book.g.join(" · ")}</span>
+      <span class="badge">${FORMAT_LABELS[book.f].split(" ")[0]}</span>
+      ${r ? `<span class="badge">★ ${r.avg.toFixed(1)}</span>` : ""}
+    </div>`);
+  card.addEventListener("click", () => openModal(book));
+  return card;
+}
+function renderChunk(){
+  const grid = $("#bookGrid");
+  const next = gridList.slice(gridShown, gridShown + CHUNK);
+  next.forEach(b => grid.appendChild(cardEl(b)));
+  gridShown += next.length;
+  const more = gridShown < gridList.length;
+  $("#gridSentinel").classList.toggle("hidden", !more);
+  $("#gridMoreBtn").classList.toggle("hidden", !more || "IntersectionObserver" in window);
+}
+function renderGrid(){
+  const grid = $("#bookGrid");
+  grid.innerHTML = ""; gridShown = 0;
+  const q = state.q.trim().toLowerCase();
+  let list = BOOKS.filter(matchesChips);
+  if (q){
+    const parsed = parseQuery(q);
+    if (parsed.empty){
+      list = sortBooks(list.filter(b => (b.t + " " + b.a).toLowerCase().includes(q)));
+    } else {
+      list = list.map(b => ({b, s: scoreBook(b, parsed, q)})).filter(x => x.s > 0)
+                 .sort((x,y) => (y.s - x.s) || x.b.t.localeCompare(y.b.t)).map(x => x.b);
+    }
+  } else {
+    list = sortBooks(list);
+  }
+  gridList = list;
+  renderChunk();
+  $("#countNote").textContent = (list.length === 1 ? "1 book" : `${list.length} books`) + " on our shelf";
+  $("#emptyNote").classList.toggle("hidden", list.length > 0);
+}
+
+/* ═══════════ THE BIG LIBRARY (live Google Books search) ═══════════ */
+const LIVE_BLOCK = ["erotic","erotica","porn","xxx","nude","explicit content","adult fiction","adults only","sexy","bdsm","slasher","gory"];
+const CURATED_TITLES = new Set(BOOKS.map(b => b.t.toLowerCase()));
+const Live = { terms:"", start:0, total:Infinity, shown:0, seen:new Set(), busy:false, seq:0, cap:200 };
+
+function liveSafe(v){
+  if (!v.title) return false;
+  if (v.maturityRating && v.maturityRating !== "NOT_MATURE") return false;
+  const blob = (v.title + " " + (v.description || "") + " " + (v.categories || []).join(" ")).toLowerCase();
+  return !LIVE_BLOCK.some(w => blob.includes(w));
+}
+function buildLiveTerms(){
+  const parsed = parseQuery(state.q);
+  const words = new Set(parsed.raw);
+  parsed.themes.forEach(t => { if (t.live) t.live.split(" ").forEach(w => words.add(w)); });
+  if (state.format) words.add(FORMAT_LABELS[state.format].replace(/[^a-z ]/gi,"").trim().toLowerCase());
+  state.genres.forEach(g => words.add(GENRE_LABELS[g].toLowerCase()));
+  state.cultures.forEach(c => CULTURE_LABELS[c].toLowerCase().split(" ").forEach(w => words.add(w)));
+  return [...words].slice(0, 8).join(" ").trim();
+}
+function hideLive(){
+  Live.seq++;
+  $("#liveWrap").classList.add("hidden");
+  $("#liveGrid").innerHTML = "";
+  $("#liveStatus").textContent = "";
+}
+function startLive(terms){
+  if (!CONFIG.liveLibrary || !terms){ hideLive(); return; }
+  Live.seq++; Live.terms = terms; Live.start = 0; Live.total = Infinity;
+  Live.shown = 0; Live.seen = new Set(); Live.busy = false;
+  $("#liveWrap").classList.remove("hidden");
+  $("#liveGrid").innerHTML = "";
+  $("#liveStatus").textContent = "Searching the big library… 📚";
+  fetchLivePage();
+}
+async function fetchLivePage(){
+  if (Live.busy || Live.shown >= Live.cap || Live.start >= Live.total || Live.start >= 400) return;
+  Live.busy = true;
+  const mySeq = Live.seq;
+  const status = $("#liveStatus");
+  status.textContent = Live.shown ? "Loading more books… ⏳" : "Searching the big library… 📚";
+  try{
+    const url = "https://www.googleapis.com/books/v1/volumes?country=US&printType=books&langRestrict=en&maxResults=20" +
+      "&startIndex=" + Live.start +
+      "&q=" + encodeURIComponent(Live.terms + " subject:juvenile") +
+      "&fields=totalItems,items(id,volumeInfo(title,authors,description,pageCount,categories,maturityRating,imageLinks,infoLink,publishedDate))";
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    if (mySeq !== Live.seq) return;               // a newer search started — drop these results
+    Live.total = data.totalItems ?? 0;
+    Live.start += 20;
+    const grid = $("#liveGrid");
+    for (const item of (data.items || [])){
+      const v = item.volumeInfo || {};
+      if (!liveSafe(v)) continue;
+      if (Live.seen.has(item.id) || CURATED_TITLES.has(v.title.toLowerCase())) continue;
+      Live.seen.add(item.id);
+      grid.appendChild(liveCardEl(item));
+      Live.shown++;
+      if (Live.shown >= Live.cap) break;
+    }
+    if (!Live.shown && (Live.start >= Live.total || Live.start >= 400)){
+      status.textContent = "Hmm, the big library didn't have a match either. Try different words!";
+    } else if (Live.shown >= Live.cap || Live.start >= Live.total){
+      status.textContent = "That's everything we could find — " + Live.shown + " more books from the big library! 🎉";
+    } else {
+      status.textContent = "Keep scrolling for more books… ⬇";
+    }
+  }catch(e){
+    if (mySeq !== Live.seq) return;
+    status.innerHTML = `The big library isn't answering right now. <button class="linkish" id="liveRetry">Try again</button>`;
+    const btn = $("#liveRetry");
+    if (btn) btn.addEventListener("click", () => { $("#liveStatus").textContent = ""; fetchLivePage(); });
+  }finally{
+    if (mySeq === Live.seq) Live.busy = false;
+  }
+}
+function liveCardEl(item){
+  const v = item.volumeInfo;
+  const card = document.createElement("button");
+  card.className = "book-card live-card";
+  card.setAttribute("aria-haspopup", "dialog");
+  card.appendChild(artEl("🌐", item.id));
+  const year = (v.publishedDate || "").slice(0,4);
+  card.insertAdjacentHTML("beforeend", `
+    <div class="book-title">${esc(v.title)}</div>
+    <div class="book-author">${v.authors ? "by " + esc(v.authors.join(", ")) : ""}</div>
+    <div class="badges">
+      <span class="badge sea-badge">🌐 Big library</span>
+      ${year ? `<span class="badge">${esc(year)}</span>` : ""}
+    </div>`);
+  card.addEventListener("click", () => openLiveModal(item));
+  return card;
+}
+
+/* the "didn't find it?" nudge under our shelf */
+function updateEncourage(){
+  const box = $("#encourageBox");
+  const liveOn = CONFIG.liveLibrary;
+  const searching = state.q.trim().length >= 3;
+  const filtering = !!(state.grade || state.format || state.genres.size || state.cultures.size);
+  if (!liveOn || searching){ box.classList.add("hidden"); return; }   // live results already blending in
+  box.classList.remove("hidden");
+  if (filtering){
+    $("#encourageText").innerHTML = `😢 Didn't find what you were looking for? <b>Describe your dream book</b> in the search box (example: <i>fantasy, traveling people, picture book</i>) — or check the huge library collection:`;
+    $("#hugeLibBtn").classList.remove("hidden");
+  } else {
+    $("#encourageText").innerHTML = `💡 These ${BOOKS.length} books are our hand-picked shelf — and there's a <b>whole huge library</b> behind it! Type anything in the search box (example: <i>fantasy, traveling people, picture book</i>) and we'll search millions more books too.`;
+    $("#hugeLibBtn").classList.add("hidden");
+  }
+}
+function refresh(){
+  renderGrid();
+  updateEncourage();
+  const q = state.q.trim();
+  if (CONFIG.liveLibrary && q.length >= 3) startLive(buildLiveTerms());
+  else hideLive();
+}
+
+/* ═══════════ BOOK POP-UPS ═══════════ */
+let lastFocus = null;
+function openOverlay(){
+  $("#overlay").classList.add("open");
+  document.body.style.overflow = "hidden";
+  $("#modalClose").focus();
+}
+function openModal(book){
+  lastFocus = document.activeElement;
+  const body = $("#modalBody");
+  const genres = book.gen.map(g => `<span class="badge">${GEN_EMOJI[g]||""} ${esc(GENRE_LABELS[g]||g)}</span>`).join("");
+  const cultures = (book.cul||[]).map(c => `<span class="badge gold">🌍 ${esc(CULTURE_LABELS[c]||c)}</span>`).join("");
+  const libLink = book.isbn ? `https://openlibrary.org/isbn/${book.isbn}`
+    : `https://openlibrary.org/search?title=${encodeURIComponent(book.t)}&author=${encodeURIComponent(book.a)}`;
+  body.innerHTML = `
+    <div class="modal-grid">
+      <div id="modalCover"></div>
+      <div>
+        <h2 id="modalTitle" style="font-size:1.5rem">${esc(book.t)}</h2>
+        <p class="meta-line">by ${esc(book.a)}</p>
+        <p class="meta-line"><b>Great for:</b> ages ${esc(book.ages)} (grades ${book.g.join(", ")})</p>
+        <p class="meta-line"><b>Type:</b> ${esc(FORMAT_LABELS[book.f])}</p>
+        <div class="tag-row" style="margin-top:8px">${genres}${cultures}</div>
+        <p class="desc">${esc(book.d)}</p>
+        <a class="btn sun" href="${libLink}" target="_blank" rel="noopener">Find it at a library ↗</a>
+        <div class="report-wrap" id="reportWrap"></div>
+      </div>
+    </div>
+    <div class="ratings" id="ratingsBox">
+      <h3>What do readers think? ⭐</h3>
+      <p class="stars-avg" id="avgLine">Loading ratings…</p>
+      <div id="reviewFormWrap"></div>
+      <div id="reviewList"></div>
+      ${Reviews.shared ? "" : `<p class="notice">💡 Ratings are saved on <b>this device only</b> until the site owner connects the shared review database (README step 5).</p>`}
+    </div>`;
+  mountCover($("#modalCover"), book);
+  mountReport($("#reportWrap"), {title: book.t, author: book.a, ref: book.id, source: "hand-picked shelf"});
+  openOverlay();
+  loadRatings(book);
+}
+function openLiveModal(item){
+  lastFocus = document.activeElement;
+  const v = item.volumeInfo;
+  const body = $("#modalBody");
+  let thumb = v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail);
+  if (thumb) thumb = thumb.replace(/^http:\/\//, "https://");
+  let desc = (v.description || "").replace(/<[^>]*>/g, "");
+  if (desc.length > 380) desc = desc.slice(0, 380).replace(/\s+\S*$/, "") + "…";
+  const cats = (v.categories || []).slice(0,3).map(c => `<span class="badge">${esc(c)}</span>`).join("");
+  const year = (v.publishedDate || "").slice(0,4);
+  body.innerHTML = `
+    <div class="modal-grid">
+      <div id="modalCover">${thumb ? `<img class="cover" alt="Cover of ${esc(v.title)}" src="${esc(thumb)}">` : ""}</div>
+      <div>
+        <h2 id="modalTitle" style="font-size:1.5rem">${esc(v.title)}</h2>
+        ${v.authors ? `<p class="meta-line">by ${esc(v.authors.join(", "))}</p>` : ""}
+        <p class="meta-line">${year ? `<b>Published:</b> ${esc(year)}` : ""}${v.pageCount ? ` · ${v.pageCount} pages` : ""}</p>
+        <div class="tag-row" style="margin-top:8px"><span class="badge sea-badge">🌐 Big library find</span>${cats}</div>
+        ${desc ? `<p class="desc">${esc(desc)}</p>` : `<p class="desc">No description available for this one — check the link below to learn more!</p>`}
+        <a class="btn sun" href="${esc(v.infoLink || "https://books.google.com")}" target="_blank" rel="noopener">See more on Google Books ↗</a>
+        <p class="notice" style="margin-top:10px">🌐 This book comes from the big online library, <b>not our hand-picked shelf</b> — so ask a grown-up or librarian to help you preview it first!</p>
+        <div class="report-wrap" id="reportWrap"></div>
+      </div>
+    </div>`;
+  if (!thumb) $("#modalCover").appendChild(coverFallbackEl(v.title, "🌐"));
+  mountReport($("#reportWrap"), {title: v.title, author: (v.authors||[]).join(", "), ref: item.id, source: "big library (Google Books)"});
+  openOverlay();
+}
+function closeModal(){
+  $("#overlay").classList.remove("open");
+  document.body.style.overflow = "";
+  if (lastFocus) lastFocus.focus();
+}
+
+/* ═══════════ 🚩 REPORT A BOOK ═══════════ */
+function mountReport(wrap, info){
+  wrap.innerHTML = `<button class="linkish report-btn" type="button">🚩 Report this book</button>`;
+  $(".report-btn", wrap).addEventListener("click", () => {
+    wrap.innerHTML = `
+      <div class="report-form">
+        <b>🚩 Report "${esc(info.title)}"</b>
+        <select id="repReason" aria-label="Reason for report">
+          <option>Not right for kids</option>
+          <option>Wrong information</option>
+          <option>Cover or link is broken</option>
+          <option>Something else</option>
+        </select>
+        <textarea id="repNote" maxlength="200" placeholder="Anything else we should know? (optional)"></textarea>
+        <div>
+          <button class="btn cherry" id="repSend" type="button">Send report</button>
+          <button class="linkish" id="repCancel" type="button">Never mind</button>
+        </div>
+        <p class="flash" id="repFlash" role="status"></p>
+      </div>`;
+    $("#repCancel", wrap).addEventListener("click", () => mountReport(wrap, info));
+    $("#repSend", wrap).addEventListener("click", async () => {
+      const flash = $("#repFlash", wrap);
+      if (CONFIG.contactEmail === "your-email@example.com"){
+        flash.className = "flash bad";
+        flash.textContent = "Reports aren't connected yet — site owner, see README step 4!";
+        return;
+      }
+      $("#repSend", wrap).disabled = true;
+      flash.className = "flash"; flash.textContent = "Sending…";
+      try{
+        const res = await fetch(`https://formsubmit.co/ajax/${CONFIG.contactEmail}`, {
+          method: "POST",
+          headers: {"Content-Type": "application/json", "Accept": "application/json"},
+          body: JSON.stringify({
+            _subject: "🚩 Book Buddy report: " + info.title,
+            book: info.title, author: info.author, source: info.source, ref: info.ref,
+            reason: $("#repReason", wrap).value,
+            note: $("#repNote", wrap).value.trim().slice(0,200)
+          })
+        });
+        if (!res.ok) throw new Error("send failed");
+        wrap.innerHTML = `<p class="flash ok">Thanks for keeping the shelf safe! Your report was sent. 💛</p>`;
+      }catch(err){
+        $("#repSend", wrap).disabled = false;
+        flash.className = "flash bad"; flash.textContent = "Couldn't send right now — please try again later.";
+      }
+    });
+  });
+}
+
+/* ═══════════ RATINGS UI (hand-picked books only) ═══════════ */
+async function loadRatings(book){
+  renderReviewForm(book);
+  try{
+    const list = await Reviews.forBook(book.id);
+    const avgBox = $("#avgLine");
+    if (!avgBox) return; // modal was closed
+    if (list.length){
+      const avg = list.reduce((s,r) => s + r.stars, 0) / list.length;
+      avgBox.innerHTML = `<span class="stars">${"★".repeat(Math.round(avg))}</span> ${avg.toFixed(1)} out of 5 · ${list.length} rating${list.length>1?"s":""}`;
+    } else {
+      avgBox.textContent = "No ratings yet — be the first! 🎉";
+    }
+    const listBox = $("#reviewList");
+    if (!listBox) return;
+    listBox.innerHTML = list.filter(r => r.comment).map(r => `
+      <div class="review">
+        <span class="who">${esc(r.name || "Anonymous Reader")}</span>
+        <span class="stars"> ${"★".repeat(r.stars)}</span>
+        <span class="when"> · ${r.ts ? new Date(r.ts).toLocaleDateString() : ""}</span>
+        <div>${esc(r.comment)}</div>
+      </div>`).join("");
+  }catch(e){
+    const avgBox = $("#avgLine");
+    if (avgBox) avgBox.textContent = "Ratings couldn't load right now.";
+  }
+}
+function renderReviewForm(book){
+  const wrap = $("#reviewFormWrap");
+  if (myRatings.has(book.id)){
+    wrap.innerHTML = `<p class="flash ok">⭐ Thanks — your rating is posted! (One rating per book per device.)</p>`;
+    return;
+  }
+  wrap.innerHTML = `
+    <div class="review-form">
+      <div class="star-input" role="radiogroup" aria-label="Your star rating">
+        ${[1,2,3,4,5].map(n => `<button type="button" class="star-btn" data-n="${n}" aria-label="${n} star${n>1?"s":""}">★</button>`).join("")}
+      </div>
+      <input type="text" id="revName" maxlength="30" placeholder="Nickname (optional — stays anonymous)">
+      <textarea id="revComment" maxlength="300" placeholder="What did you think? (optional)"></textarea>
+      <p class="tiny-note">Be kind! 💛 No personal info (real full names, school, phone, links).</p>
+      <button class="btn" id="revSubmit">Post my rating</button>
+      <p class="flash" id="revFlash" role="status"></p>
+    </div>`;
+  let stars = 0;
+  $$(".star-btn", wrap).forEach(btn => btn.addEventListener("click", () => {
+    stars = +btn.dataset.n;
+    $$(".star-btn", wrap).forEach(b => b.classList.toggle("lit", +b.dataset.n <= stars));
+  }));
+  $("#revSubmit").addEventListener("click", async () => {
+    const flash = $("#revFlash");
+    const comment = $("#revComment").value.trim();
+    const name = $("#revName").value.trim();
+    if (!stars){ flash.className = "flash bad"; flash.textContent = "Tap some stars first! ⭐"; return; }
+    const problem = checkText(comment + " " + name);
+    if (problem){ flash.className = "flash bad"; flash.textContent = problem; return; }
+    $("#revSubmit").disabled = true;
+    try{
+      await Reviews.add({ bookId: book.id, stars, comment: comment.slice(0,300), name: name.slice(0,30), ts: Date.now() });
+      myRatings.mark(book.id);
+      flash.className = "flash ok"; flash.textContent = "Posted — thanks for sharing! 🎉";
+      await loadRatings(book);
+      renderGrid();
+    }catch(e){
+      $("#revSubmit").disabled = false;
+      flash.className = "flash bad"; flash.textContent = "Hmm, that didn't post. Please try again!";
+    }
+  });
+}
+function checkText(text){
+  const t = text.toLowerCase();
+  for (const w of CONFIG.blockedWords){ if (t.includes(w)) return "Let's keep it kind — please reword that. 💛"; }
+  if (/https?:\/\/|www\./i.test(t)) return "Please don't include links.";
+  if (/\S+@\S+\.\S+/.test(t)) return "Please don't include email addresses.";
+  if (/\d{7,}/.test(t.replace(/[\s\-().]/g,""))) return "Please don't include phone numbers.";
+  return null;
+}
+
+/* ═══════════ QUIZ ═══════════ */
+const QUESTIONS = [
+  { key:"grade", title:"What grade are you in? 🎒", opts:[
+    {e:"🐣", l:"K – 2nd", v:"K-2"}, {e:"🚲", l:"3rd – 5th", v:"3-5"},
+    {e:"🎧", l:"6th – 8th", v:"6-8"}, {e:"🤷", l:"Not sure / just browsing", v:null}]},
+  { key:"set", title:"Where would you like to travel in your story? 🧭", opts:[
+    {e:"🚀", l:"Outer space", v:"space"}, {e:"🏰", l:"A magical land", v:"magic"},
+    {e:"⏳", l:"Back in time", v:"past"}, {e:"🏙️", l:"A city or school like mine", v:"city"},
+    {e:"🌲", l:"Wild nature", v:"nature"}, {e:"✨", l:"Anywhere is fine!", v:null}]},
+  { key:"hero", title:"Who do you want as the main character? 🦸", opts:[
+    {e:"🐾", l:"An animal (or monster!)", v:"animal"}, {e:"🙂", l:"A kid like me", v:"kid"},
+    {e:"⚡", l:"Someone with powers", v:"powers"}, {e:"🤖", l:"A robot", v:"robot"},
+    {e:"🏅", l:"An athlete", v:"athlete"}, {e:"🔬", l:"A scientist or inventor", v:"scientist"},
+    {e:"🎲", l:"Surprise me!", v:null}]},
+  { key:"gen", title:"What mood are you in? 🎭", opts:[
+    {e:"😂", l:"Make me laugh", v:["humor"]}, {e:"🗺️", l:"Exciting adventure", v:["adventure"]},
+    {e:"🔎", l:"A mystery to solve", v:["mystery"]}, {e:"💛", l:"Real life & big feelings", v:["realistic","verse"]},
+    {e:"🌟", l:"True stories", v:["nonfiction","historical"]}, {e:"🙃", l:"Anything is fine!", v:null}]},
+  { key:"f", title:"Pictures or words? 📖", opts:[
+    {e:"🎨", l:"Comics & graphic novels", v:"graphic"}, {e:"🖼️", l:"Picture books", v:"picture"},
+    {e:"📗", l:"Short chapter books", v:"chapter"}, {e:"📚", l:"A big juicy novel", v:"novel"},
+    {e:"🤗", l:"No preference", v:null}]}
+];
+let quizStep = 0, quizAnswers = {};
+function renderQuiz(){
+  const shell = $("#quizShell");
+  if (quizStep >= QUESTIONS.length){ return renderQuizResults(); }
+  const q = QUESTIONS[quizStep];
+  shell.innerHTML = `
+    <div class="q-progress">${QUESTIONS.map((_,i) =>
+      `<span class="dot ${i < quizStep ? "done" : i === quizStep ? "now" : ""}"></span>`).join("")}</div>
+    <h3 class="q-title">${q.title}</h3>
+    <div class="q-options">
+      ${q.opts.map((o,i) => `<button class="q-opt" data-i="${i}"><span class="big">${o.e}</span>${o.l}</button>`).join("")}
+    </div>
+    ${quizStep > 0 ? `<button class="linkish q-back" id="qBack">← Go back</button>` : ""}`;
+  $$(".q-opt", shell).forEach(btn => btn.addEventListener("click", () => {
+    quizAnswers[q.key] = q.opts[+btn.dataset.i].v;
+    quizStep++; renderQuiz();
+  }));
+  const back = $("#qBack");
+  if (back) back.addEventListener("click", () => { quizStep--; renderQuiz(); });
+}
+function quizMatches(){
+  let pool = BOOKS;
+  if (quizAnswers.grade){
+    const filtered = pool.filter(b => b.g.includes(quizAnswers.grade));
+    if (filtered.length >= 4) pool = filtered;
+  }
+  const scored = pool.map(b => {
+    let s = Math.random(); // playful tiebreak
+    if (quizAnswers.set  && b.set.includes(quizAnswers.set)) s += 3;
+    if (quizAnswers.hero && b.hero.includes(quizAnswers.hero)) s += 3;
+    if (quizAnswers.gen  && quizAnswers.gen.some(g => b.gen.includes(g))) s += 3;
+    if (quizAnswers.f    && b.f === quizAnswers.f) s += 2;
+    return {b, s};
+  });
+  scored.sort((a,b) => b.s - a.s);
+  return scored.slice(0,4).map(x => x.b);
+}
+function renderQuizResults(){
+  const shell = $("#quizShell");
+  const picks = quizMatches();
+  shell.innerHTML = `
+    <div class="quiz-results">
+      <h3>🎉 TA-DA! We found your books!</h3>
+      <p class="section-sub">Tap any book to read more about it.</p>
+      <div class="grid" id="quizGrid" style="text-align:left"></div>
+      <br>
+      <button class="btn grape" id="quizAgain">↺ Take the quiz again</button>
+      <button class="btn ghost" id="quizBrowse">See all books</button>
+    </div>`;
+  const grid = $("#quizGrid");
+  picks.forEach(b => grid.appendChild(cardEl(b)));
+  $("#quizAgain").addEventListener("click", () => { quizStep = 0; quizAnswers = {}; renderQuiz(); });
+  $("#quizBrowse").addEventListener("click", () => switchView("find"));
+  confettiBurst(shell);
+}
+function confettiBurst(shell){
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const bits = ["🎉","⭐","📚","✨","🎈","💛"];
+  for (let i = 0; i < 22; i++){
+    const c = document.createElement("span");
+    c.className = "confetti";
+    c.textContent = bits[i % bits.length];
+    c.style.left = Math.random() * 95 + "%";
+    c.style.animationDelay = (Math.random() * .7) + "s";
+    shell.appendChild(c);
+    setTimeout(() => c.remove(), 3400);
+  }
+}
+
+/* ═══════════ CONTACT FORM ═══════════ */
+function initContact(){
+  $("#contactForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const flash = $("#contactFlash");
+    const msg = $("#cMsg").value.trim();
+    if (!msg){ flash.className = "flash bad"; flash.textContent = "Please write a message first!"; return; }
+    if (CONFIG.contactEmail === "your-email@example.com"){
+      flash.className = "flash bad";
+      flash.textContent = "The contact form isn't connected yet — site owner, see README step 4!";
+      return;
+    }
+    $("#contactSend").disabled = true;
+    flash.className = "flash"; flash.textContent = "Sending…";
+    try{
+      const res = await fetch(`https://formsubmit.co/ajax/${CONFIG.contactEmail}`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "Accept": "application/json"},
+        body: JSON.stringify({
+          name: $("#cName").value.trim() || "Anonymous",
+          email: $("#cEmail").value.trim(),
+          topic: $("#cTopic").value,
+          message: msg,
+          _subject: "📚 Book Buddy message: " + $("#cTopic").value
+        })
+      });
+      if (!res.ok) throw new Error("send failed");
+      flash.className = "flash ok"; flash.textContent = "Sent — thank you! 💌";
+      e.target.reset();
+    }catch(err){
+      flash.className = "flash bad"; flash.textContent = "Couldn't send right now — please try again later.";
+    }
+    $("#contactSend").disabled = false;
+  });
+}
+
+/* ═══════════ TABS + INIT ═══════════ */
+function switchView(name){
+  $$(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.view === name)));
+  $$(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + name));
+  history.replaceState(null, "", "#" + name);
+  window.scrollTo({top: 0});
+  if (name === "quiz" && quizStep === 0) renderQuiz();
+}
+let searchTimer = null;
+function init(){
+  $("#ownerName").textContent = CONFIG.siteOwner;
+  buildChips();
+  refresh();
+  renderQuiz();
+  initContact();
+  $$(".tab").forEach(t => t.addEventListener("click", () => switchView(t.dataset.view)));
+  $("#searchBox").addEventListener("input", e => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { state.q = e.target.value.trim(); refresh(); }, 350);
+  });
+  $("#sortSel").addEventListener("change", e => { state.sort = e.target.value; renderGrid(); });
+  $("#clearBtn").addEventListener("click", () => {
+    state.grade = null; state.format = null; state.genres.clear(); state.cultures.clear();
+    state.q = ""; $("#searchBox").value = "";
+    syncChips(); refresh();
+  });
+  $("#gridMoreBtn").addEventListener("click", renderChunk);
+  $("#hugeLibBtn").addEventListener("click", () => {
+    const terms = buildLiveTerms() || "children's books";
+    startLive(terms);
+    $("#liveWrap").scrollIntoView({behavior:"smooth", block:"start"});
+  });
+  if ("IntersectionObserver" in window){
+    new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) renderChunk(); }))
+      .observe($("#gridSentinel"));
+    new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) fetchLivePage(); }), {rootMargin:"300px"})
+      .observe($("#liveSentinel"));
+  } else {
+    $("#liveMoreBtn").classList.remove("hidden");
+  }
+  $("#liveMoreBtn").addEventListener("click", fetchLivePage);
+  $("#modalClose").addEventListener("click", closeModal);
+  $("#overlay").addEventListener("click", e => { if (e.target === e.currentTarget) closeModal(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+  const hash = location.hash.replace("#","");
+  if (["find","quiz","contact"].includes(hash)) switchView(hash);
+  Reviews.init().then(() => renderGrid());   // refresh star badges once ratings load
+}
+document.addEventListener("DOMContentLoaded", init);
+</script></body></html>
