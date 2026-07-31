@@ -1007,62 +1007,91 @@ function artEl(emoji, key){
 }
 
 /* ═══════════ COVER LOOKUP (only when a book pop-up opens) ═══════════ */
-const coverCache = store.get("bb_covers_v1", {});          // bookId → found cover URL
-for (const k of Object.keys(coverCache)) if (coverCache[k] === "x") delete coverCache[k];  // old "no cover" marks: retry them
-const coverMisses = new Set();                             // failed lookups — this visit only
-function saveCoverCache(){ store.set("bb_covers_v1", coverCache); }
+/* v2 cache key: automatically discards the poisoned v1 entries */
+const coverCache = store.get("bb_covers_v2", {});   // bookId → {u: url|null, t: savedAt}
+const MISS_TTL = 7 * 24 * 3600 * 1000;              // re-try a "no cover" after a week
+function saveCoverCache(){ store.set("bb_covers_v2", coverCache); }
 const cleanTitle  = t => String(t).split(":")[0].split("(")[0].split("\u2014")[0].trim();
 const firstAuthor = a => String(a || "").split("&")[0].split(",")[0].trim();
 
-function tryImage(url){
+/* resolves to the url ONLY if a real image actually loads */
+function tryImage(url, ms = 6000){
   return new Promise(res => {
     const img = new Image();
-    img.onload = () => res(url);
-    img.onerror = () => res(null);
+    let settled = false;
+    const done = v => { if (settled) return; settled = true; clearTimeout(timer); res(v); };
+    const timer = setTimeout(() => done(null), ms);
+    img.onload  = () => done(img.naturalWidth > 2 ? url : null);  // blank placeholder = 1px
+    img.onerror = () => done(null);
     img.src = url;
   });
 }
-async function olCover(params){
-  try{
-    const qs = Object.entries(params).filter(([,v]) => v)
-      .map(([k,v]) => k + "=" + encodeURIComponent(v)).join("&");
-    const r = await fetch("https://openlibrary.org/search.json?limit=5&fields=cover_i&" + qs);
-    if (!r.ok) return null;
-    const doc = ((await r.json()).docs || []).find(d => d.cover_i);
-    return doc ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg` : null;
-  }catch(e){ return null; }
+function fetchJSON(url, ms = 6000){
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms);
+  return fetch(url, {signal: ctl.signal})
+    .then(r => r.ok ? r.json() : null)
+    .catch(() => null)
+    .finally(() => clearTimeout(timer));
 }
-async function gbCover(title, author){
-  try{
-    const q = 'intitle:"' + title + '"' + (author ? ' inauthor:"' + author + '"' : "");
-    const r = await fetch("https://www.googleapis.com/books/v1/volumes?country=US&maxResults=5&q=" +
-      encodeURIComponent(q) + "&fields=items(volumeInfo(imageLinks))");
-    if (!r.ok) return null;
-    for (const it of ((await r.json()).items || [])){
-      const im = it.volumeInfo && it.volumeInfo.imageLinks;
-      const u = im && (im.thumbnail || im.smallThumbnail);
-      if (u) return u.replace(/^http:\/\//, "https://").replace("&edge=curl", "");
-    }
-    return null;
-  }catch(e){ return null; }
+
+/* these return ARRAYS of candidates — nothing is trusted until tryImage says so */
+async function olCandidates(params){
+  const qs = Object.entries(params).filter(([,v]) => v)
+    .map(([k,v]) => k + "=" + encodeURIComponent(v)).join("&");
+  const j = await fetchJSON("https://openlibrary.org/search.json?limit=5&fields=cover_i&" + qs);
+  return ((j && j.docs) || []).filter(d => d.cover_i)
+    .map(d => `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg?default=false`);
 }
+async function gbCandidates(title, author){
+  const q = 'intitle:"' + title + '"' + (author ? ' inauthor:"' + author + '"' : "");
+  const j = await fetchJSON("https://www.googleapis.com/books/v1/volumes?country=US&maxResults=5&q=" +
+    encodeURIComponent(q) + "&fields=items(volumeInfo(imageLinks))");
+  return ((j && j.items) || []).map(it => {
+    const im = it.volumeInfo && it.volumeInfo.imageLinks;
+    const u = im && (im.thumbnail || im.smallThumbnail);
+    return u ? u.replace(/^http:\/\//, "https://").replace("&edge=curl", "") : null;
+  }).filter(Boolean);
+}
+
 async function findAnyCover(title, author, isbn){
-  let url = null;
-  if (isbn) url = await tryImage(`https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`);
   const t = cleanTitle(title), a = firstAuthor(author);
-  if (!url) url = await olCover({title: t, author: a});   // exact-ish match
-  if (!url) url = await olCover({q: t + " " + a});        // looser match
-  if (!url) url = await gbCover(t, a);                    // Google Books fallback
-  return url;
+  const sources = [
+    async () => isbn ? [`https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`] : [],
+    () => olCandidates({title: t, author: a}),   // exact-ish Open Library match
+    () => gbCandidates(t, a),                    // Google Books (better on modern kids' titles)
+    () => olCandidates({q: t + " " + a}),        // loosest fallback
+  ];
+  for (const get of sources){
+    let urls = [];
+    try { urls = await get(); } catch(e){ urls = []; }
+    for (const u of urls){
+      const ok = await tryImage(u);
+      if (ok) return ok;                         // verified — this one really renders
+    }
+  }
+  return null;
 }
+
+/* kept for the live-library modal, which wants a single verified url */
+async function olCover(params){
+  for (const u of await olCandidates(params)){
+    const ok = await tryImage(u);
+    if (ok) return ok;
+  }
+  return null;
+}
+
 async function resolveCover(book){
-  if (coverCache[book.id]) return coverCache[book.id];
-  if (coverMisses.has(book.id)) return null;
+  const hit = coverCache[book.id];
+  if (hit && hit.u) return hit.u;
+  if (hit && !hit.u && Date.now() - hit.t < MISS_TTL) return null;
   const url = await findAnyCover(book.t, book.a, book.isbn);
-  if (url){ coverCache[book.id] = url; saveCoverCache(); }
-  else coverMisses.add(book.id);
+  coverCache[book.id] = {u: url, t: Date.now()};
+  saveCoverCache();
   return url;
 }
+
 function coverFallbackEl(title, emoji){
   const fb = document.createElement("div");
   fb.className = "cover-fallback";
