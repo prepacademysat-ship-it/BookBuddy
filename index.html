@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://www.gstatic.com https://gc.zgo.at; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://covers.openlibrary.org https://books.google.com https://*.books.google.com https://books.googleusercontent.com https://*.goatcounter.com; connect-src https://openlibrary.org https://www.googleapis.com https://formsubmit.co https://firestore.googleapis.com https://*.goatcounter.com; base-uri 'self'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://www.gstatic.com https://gc.zgo.at; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://covers.openlibrary.org https://books.google.com https://*.books.google.com https://books.googleusercontent.com https://*.goatcounter.com; connect-src https://openlibrary.org https://www.googleapis.com https://formsubmit.co https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.goatcounter.com; base-uri 'self'; form-action 'none'; object-src 'none'">
 <title>Book Buddy — Find your next favorite book!</title>
 <meta name="description" content="A friendly book finder for K–8 readers. Filter by grade, genre, format, and diverse heroes — or take the quiz to get matched with your next favorite book.">
 
@@ -1007,8 +1007,12 @@ function artEl(emoji, key){
 }
 
 /* ═══════════ COVER LOOKUP (only when a book pop-up opens) ═══════════ */
-const coverCache = store.get("bb_covers_v1", {});   // {bookId: url | "x"}
+const coverCache = store.get("bb_covers_v1", {});          // bookId → found cover URL
+for (const k of Object.keys(coverCache)) if (coverCache[k] === "x") delete coverCache[k];  // old "no cover" marks: retry them
+const coverMisses = new Set();                             // failed lookups — this visit only
 function saveCoverCache(){ store.set("bb_covers_v1", coverCache); }
+const cleanTitle  = t => String(t).split(":")[0].split("(")[0].split("\u2014")[0].trim();
+const firstAuthor = a => String(a || "").split("&")[0].split(",")[0].trim();
 
 function tryImage(url){
   return new Promise(res => {
@@ -1018,24 +1022,45 @@ function tryImage(url){
     img.src = url;
   });
 }
-async function findCoverByTitle(book){
+async function olCover(params){
   try{
-    const u = "https://openlibrary.org/search.json?limit=5&fields=cover_i" +
-      "&title=" + encodeURIComponent(book.t) + "&author=" + encodeURIComponent(book.a.split("&")[0].trim());
-    const r = await fetch(u);
+    const qs = Object.entries(params).filter(([,v]) => v)
+      .map(([k,v]) => k + "=" + encodeURIComponent(v)).join("&");
+    const r = await fetch("https://openlibrary.org/search.json?limit=5&fields=cover_i&" + qs);
     if (!r.ok) return null;
-    const data = await r.json();
-    const doc = (data.docs || []).find(d => d.cover_i);
+    const doc = ((await r.json()).docs || []).find(d => d.cover_i);
     return doc ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg` : null;
   }catch(e){ return null; }
 }
-async function resolveCover(book){
-  if (coverCache[book.id]) return coverCache[book.id] === "x" ? null : coverCache[book.id];
+async function gbCover(title, author){
+  try{
+    const q = 'intitle:"' + title + '"' + (author ? ' inauthor:"' + author + '"' : "");
+    const r = await fetch("https://www.googleapis.com/books/v1/volumes?country=US&maxResults=5&q=" +
+      encodeURIComponent(q) + "&fields=items(volumeInfo(imageLinks))");
+    if (!r.ok) return null;
+    for (const it of ((await r.json()).items || [])){
+      const im = it.volumeInfo && it.volumeInfo.imageLinks;
+      const u = im && (im.thumbnail || im.smallThumbnail);
+      if (u) return u.replace(/^http:\/\//, "https://").replace("&edge=curl", "");
+    }
+    return null;
+  }catch(e){ return null; }
+}
+async function findAnyCover(title, author, isbn){
   let url = null;
-  if (book.isbn) url = await tryImage(`https://covers.openlibrary.org/b/isbn/${book.isbn}-L.jpg?default=false`);
-  if (!url) url = await findCoverByTitle(book);
-  coverCache[book.id] = url || "x";
-  saveCoverCache();
+  if (isbn) url = await tryImage(`https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`);
+  const t = cleanTitle(title), a = firstAuthor(author);
+  if (!url) url = await olCover({title: t, author: a});   // exact-ish match
+  if (!url) url = await olCover({q: t + " " + a});        // looser match
+  if (!url) url = await gbCover(t, a);                    // Google Books fallback
+  return url;
+}
+async function resolveCover(book){
+  if (coverCache[book.id]) return coverCache[book.id];
+  if (coverMisses.has(book.id)) return null;
+  const url = await findAnyCover(book.t, book.a, book.isbn);
+  if (url){ coverCache[book.id] = url; saveCoverCache(); }
+  else coverMisses.add(book.id);
   return url;
 }
 function coverFallbackEl(title, emoji){
@@ -1062,16 +1087,21 @@ async function mountCover(holder, book){
 
 /* ═══════════ REVIEWS (Firebase if configured, else this device) ═══════════ */
 const Reviews = {
-  db: null, shared: false, summary: {},   // summary: {bookId:{sum,count}}
+  db: null, shared: false, uid: null, summary: {},   // summary: {bookId:{sum,count}}
 
   async init(){
     if (CONFIG.firebase && CONFIG.firebase.apiKey){
       try{
         await this.loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
+        await this.loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js");
         await this.loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js");
         firebase.initializeApp(CONFIG.firebase);
         this.db = firebase.firestore();
         this.shared = true;
+        try{
+          const cred = await firebase.auth().signInAnonymously();
+          this.uid = cred.user.uid;   // invisible to visitors; lets each device edit/delete only its own rating
+        }catch(e){ console.warn("Anonymous sign-in failed — enable it: Firebase console → Authentication → Sign-in method → Anonymous.", e); }
       }catch(e){ console.warn("Firebase not loaded — using device-only ratings.", e); }
     }
     await this.buildSummary();
@@ -1083,10 +1113,11 @@ const Reviews = {
       document.head.appendChild(s);
     });
   },
+  key(bookId){ return bookId + "_" + this.uid; },
   async all(){
     if (this.shared){
       const snap = await this.db.collection("reviews").get();
-      return snap.docs.map(d => d.data());
+      return snap.docs.map(d => ({rid: d.id, ...d.data()}));
     }
     return store.get("bb_reviews_v1", []);
   },
@@ -1094,23 +1125,39 @@ const Reviews = {
     let list;
     if (this.shared){
       const snap = await this.db.collection("reviews").where("bookId","==",id).get();
-      list = snap.docs.map(d => d.data());
+      list = snap.docs.map(d => ({rid: d.id, ...d.data()}));
     } else {
       list = store.get("bb_reviews_v1", []).filter(r => r.bookId === id);
     }
     return list.sort((a,b) => (b.ts||0) - (a.ts||0));
   },
-  async add(review){
+  async save(review){                     // create OR edit — one per book per device
     if (this.shared){
-      await this.db.collection("reviews").add(review);
+      if (!this.uid) throw new Error("no-auth");
+      await this.db.collection("reviews").doc(this.key(review.bookId)).set({...review, uid: this.uid});
     } else {
-      const list = store.get("bb_reviews_v1", []);
+      const list = store.get("bb_reviews_v1", []).filter(r => r.bookId !== review.bookId);
       list.push(review);
       store.set("bb_reviews_v1", list);
     }
-    const s = this.summary[review.bookId] || {sum:0, count:0};
-    s.sum += review.stars; s.count += 1;
-    this.summary[review.bookId] = s;
+    await this.buildSummary();
+  },
+  async mine(bookId){
+    if (this.shared){
+      if (!this.uid) return null;
+      const d = await this.db.collection("reviews").doc(this.key(bookId)).get();
+      return d.exists ? {rid: d.id, ...d.data()} : null;
+    }
+    return store.get("bb_reviews_v1", []).find(r => r.bookId === bookId) || null;
+  },
+  async remove(bookId){
+    if (this.shared){
+      if (!this.uid) throw new Error("no-auth");
+      await this.db.collection("reviews").doc(this.key(bookId)).delete();
+    } else {
+      store.set("bb_reviews_v1", store.get("bb_reviews_v1", []).filter(r => r.bookId !== bookId));
+    }
+    await this.buildSummary();
   },
   async buildSummary(){
     try{
@@ -1131,7 +1178,8 @@ const Reviews = {
 };
 const myRatings = {
   has: id => !!store.get("bb_my_v1", {})[id],
-  mark(id){ const m = store.get("bb_my_v1", {}); m[id] = true; store.set("bb_my_v1", m); }
+  mark(id){ const m = store.get("bb_my_v1", {}); m[id] = true; store.set("bb_my_v1", m); },
+  unmark(id){ const m = store.get("bb_my_v1", {}); delete m[id]; store.set("bb_my_v1", m); }
 };
 
 /* ═══════════ DREAM-BOOK SEARCH (no AI needed — a big synonym map) ═══════════ */
@@ -1516,7 +1564,20 @@ function openLiveModal(item){
         <div class="report-wrap" id="reportWrap"></div>
       </div>
     </div>`;
-  if (!thumb) $("#modalCover").appendChild(coverFallbackEl(v.title, "🌐"));
+  if (!thumb){
+    const holder = $("#modalCover");
+    holder.innerHTML = `<div class="cover-loading" aria-hidden="true">📖<br><span>finding<br>cover…</span></div>`;
+    olCover({title: cleanTitle(v.title), author: firstAuthor((v.authors || [])[0])}).then(url => {
+      if (!holder.isConnected) return;
+      holder.innerHTML = "";
+      if (url){
+        const img = document.createElement("img");
+        img.className = "cover"; img.alt = `Cover of ${v.title}`; img.src = url;
+        img.addEventListener("error", () => img.replaceWith(coverFallbackEl(v.title, "🌐")));
+        holder.appendChild(img);
+      } else holder.appendChild(coverFallbackEl(v.title, "🌐"));
+    });
+  }
   mountReport($("#reportWrap"), {title: v.title, author: (v.authors||[]).join(", "), ref: item.id, source: "big library (Google Books)"});
   openOverlay();
 }
@@ -1592,13 +1653,19 @@ async function loadRatings(book){
     }
     const listBox = $("#reviewList");
     if (!listBox) return;
-    listBox.innerHTML = list.filter(r => r.comment).map(r => `
+    const isMine = r => Reviews.shared ? (r.uid && r.uid === Reviews.uid) : true;
+    const shown = list.filter(r => r.comment);
+    listBox.innerHTML = shown.map((r,i) => `
       <div class="review">
-        <span class="who">${esc(r.name || "Anonymous Reader")}</span>
+        <span class="who">${esc(r.name || "Anonymous Reader")}${isMine(r) ? " (you)" : ""}</span>
         <span class="stars"> ${"★".repeat(r.stars)}</span>
-        <span class="when"> · ${r.ts ? new Date(r.ts).toLocaleDateString() : ""}</span>
+        <span class="when"> · ${r.ts ? new Date(r.ts).toLocaleDateString() : ""}${r.edited ? " · edited" : ""}</span>
+        <button class="linkish rep-com" data-i="${i}" title="Report this comment">🚩</button>
         <div>${esc(r.comment)}</div>
+        <p class="flash rep-flash" role="status"></p>
       </div>`).join("");
+    $$(".rep-com", listBox).forEach(btn =>
+      btn.addEventListener("click", () => reportComment(book, shown[+btn.dataset.i], btn)));
   }catch(e){
     const avgBox = $("#avgLine");
     if (avgBox) avgBox.textContent = "Ratings couldn't load right now.";
@@ -1606,10 +1673,41 @@ async function loadRatings(book){
 }
 function renderReviewForm(book){
   const wrap = $("#reviewFormWrap");
-  if (myRatings.has(book.id)){
-    wrap.innerHTML = `<p class="flash ok">⭐ Thanks — your rating is posted! (One rating per book per device.)</p>`;
-    return;
-  }
+  if (!myRatings.has(book.id)) return reviewFormUI(wrap, book, null);
+  wrap.innerHTML = `<p class="flash">Loading your rating…</p>`;
+  Reviews.mine(book.id).then(mine => {
+    if (!wrap.isConnected) return;
+    if (!mine){ myRatings.unmark(book.id); return reviewFormUI(wrap, book, null); }
+    wrap.innerHTML = `
+      <div class="review-form">
+        <p class="flash ok" style="margin:0">⭐ Your rating: <span class="stars">${"★".repeat(mine.stars)}</span>${mine.comment ? `<br>“${esc(mine.comment)}”` : ""}</p>
+        <div>
+          <button class="linkish" id="revEdit" type="button">✏️ Edit</button> &nbsp;·&nbsp;
+          <button class="linkish" id="revDelete" type="button">🗑️ Delete</button>
+        </div>
+        <p class="flash" id="revFlash" role="status"></p>
+      </div>`;
+    $("#revEdit").addEventListener("click", () => reviewFormUI(wrap, book, mine));
+    $("#revDelete").addEventListener("click", async () => {
+      const btn = $("#revDelete"), flash = $("#revFlash");
+      if (!btn.dataset.armed){ btn.dataset.armed = "1"; btn.textContent = "🗑️ Really delete?"; return; }
+      btn.disabled = true;
+      try{
+        await Reviews.remove(book.id);
+        myRatings.unmark(book.id);
+        await loadRatings(book);        // fresh form appears — you can rate again
+        renderGrid();
+      }catch(e){
+        btn.disabled = false;
+        flash.className = "flash bad";
+        flash.textContent = e.message === "no-auth"
+          ? "Ratings need Anonymous sign-in turned on (site owner: Firebase → Authentication → Anonymous)."
+          : "Couldn't delete right now — please try again!";
+      }
+    });
+  });
+}
+function reviewFormUI(wrap, book, existing){
   wrap.innerHTML = `
     <div class="review-form">
       <div class="star-input" role="radiogroup" aria-label="Your star rating">
@@ -1618,14 +1716,20 @@ function renderReviewForm(book){
       <input type="text" id="revName" maxlength="30" placeholder="Nickname (optional — stays anonymous)">
       <textarea id="revComment" maxlength="300" placeholder="What did you think? (optional)"></textarea>
       <p class="tiny-note">Be kind! 💛 No personal info (real full names, school, phone, links).</p>
-      <button class="btn" id="revSubmit">Post my rating</button>
+      <button class="btn" id="revSubmit">${existing ? "Update my rating" : "Post my rating"}</button>
+      ${existing ? `<button class="linkish" id="revCancel" type="button">Never mind</button>` : ""}
       <p class="flash" id="revFlash" role="status"></p>
     </div>`;
-  let stars = 0;
-  $$(".star-btn", wrap).forEach(btn => btn.addEventListener("click", () => {
-    stars = +btn.dataset.n;
-    $$(".star-btn", wrap).forEach(b => b.classList.toggle("lit", +b.dataset.n <= stars));
-  }));
+  let stars = existing ? existing.stars : 0;
+  const paint = () => $$(".star-btn", wrap).forEach(b => b.classList.toggle("lit", +b.dataset.n <= stars));
+  if (existing){
+    $("#revName").value = existing.name || "";
+    $("#revComment").value = existing.comment || "";
+    paint();
+  }
+  $$(".star-btn", wrap).forEach(btn => btn.addEventListener("click", () => { stars = +btn.dataset.n; paint(); }));
+  const cancel = $("#revCancel");
+  if (cancel) cancel.addEventListener("click", () => renderReviewForm(book));
   $("#revSubmit").addEventListener("click", async () => {
     const flash = $("#revFlash");
     const comment = $("#revComment").value.trim();
@@ -1635,15 +1739,51 @@ function renderReviewForm(book){
     if (problem){ flash.className = "flash bad"; flash.textContent = problem; return; }
     $("#revSubmit").disabled = true;
     try{
-      await Reviews.add({ bookId: book.id, stars, comment: comment.slice(0,300), name: name.slice(0,30), ts: Date.now() });
+      const review = { bookId: book.id, stars, comment: comment.slice(0,300), name: name.slice(0,30), ts: Date.now() };
+      if (existing) review.edited = true;
+      await Reviews.save(review);
       myRatings.mark(book.id);
-      flash.className = "flash ok"; flash.textContent = "Posted — thanks for sharing! 🎉";
-      await loadRatings(book);
+      await loadRatings(book);          // shows your rating card with Edit / Delete
       renderGrid();
     }catch(e){
       $("#revSubmit").disabled = false;
-      flash.className = "flash bad"; flash.textContent = "Hmm, that didn't post. Please try again!";
+      flash.className = "flash bad";
+      flash.textContent = e.message === "no-auth"
+        ? "Ratings need Anonymous sign-in turned on (site owner: Firebase → Authentication → Anonymous)."
+        : "Hmm, that didn't post. Please try again!";
     }
+  });
+}
+/* 🚩 report a comment → same inbox as the contact form */
+function reportComment(book, r, btn){
+  const box = btn.closest(".review");
+  const flash = box.querySelector(".flash");
+  if (CONFIG.contactEmail === "your-email@example.com"){
+    flash.className = "flash bad";
+    flash.textContent = "Reports aren't connected yet — site owner, see README step 4!";
+    return;
+  }
+  if (!btn.dataset.armed){ btn.dataset.armed = "1"; btn.textContent = "🚩 report this comment?"; return; }
+  btn.disabled = true;
+  flash.className = "flash"; flash.textContent = "Sending…";
+  fetch(`https://formsubmit.co/ajax/${CONFIG.contactEmail}`, {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "Accept": "application/json"},
+    body: JSON.stringify({
+      _subject: "🚩 Book Buddy comment report",
+      book: book.t,
+      nickname: r.name || "Anonymous Reader",
+      comment: (r.comment || "").slice(0, 300),
+      reviewRef: r.rid || "(device-only)",
+      posted: r.ts ? new Date(r.ts).toISOString() : ""
+    })
+  }).then(res => {
+    if (!res.ok) throw new Error("send failed");
+    flash.className = "flash ok"; flash.textContent = "Reported — thank you! 💛";
+    btn.remove();
+  }).catch(() => {
+    btn.disabled = false;
+    flash.className = "flash bad"; flash.textContent = "Couldn't send right now — please try again later.";
   });
 }
 function checkText(text){
