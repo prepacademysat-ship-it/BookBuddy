@@ -7,17 +7,6 @@
 <title>Book Buddy — Find your next favorite book!</title>
 <meta name="description" content="A friendly book finder for K–8 readers. Filter by grade, genre, format, and diverse heroes — or take the quiz to get matched with your next favorite book.">
 
-<!-- ─────────────────────────────────────────────────────────────
-     VISITOR STATS (GoatCounter) — OPTIONAL, see README step 3.
-     GitHub Pages does NOT count site visits by itself.
-     1) Make a free account at goatcounter.com
-     2) Replace YOUR-CODE below with your GoatCounter code
-     3) Delete the arrow markers to un-comment the script tag
-──────────────────────────────────────────────────────────────────
-<script data-goatcounter="https://YOUR-CODE.goatcounter.com/count"
-        async src="//gc.zgo.at/count.js"></script>
-─────────────────────────────────────────────────────────────── -->
-
 <script data-goatcounter="https://bookbuddy.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>
      
@@ -489,20 +478,13 @@ footer a{color:var(--ink);}
 </footer>
 <script>
 /* ═══════════════════════════════════════════════════════════════
-   ★ SITE SETUP — the only things you need to edit are right here ★
-   Full instructions for every setting are in README.md
+   SITE SETUP
 ═══════════════════════════════════════════════════════════════ */
 const CONFIG = {
   siteOwner: "Adina A.",                      // shows in the footer
 
-  // CONTACT FORM (README step 4): replace with your real email,
-  // then submit the form once and click the confirmation email
-  // that FormSubmit sends you.
   contactEmail: "prepacademysat@gmail.com",
 
-  // SHARED RATINGS & COMMENTS (README step 5): paste your Firebase
-  // web-app config here. Until you do, ratings save only on each
-  // visitor's own device.
   firebase: {
     apiKey: "AIzaSyBWrEyt-ehFQ4Kw191Zu_Vu6S-2ol7kxQc",
     authDomain: "bookbuddy-37ca5.firebaseapp.com",
@@ -510,15 +492,15 @@ const CONFIG = {
   },
 
   // THE BIG LIBRARY (live search of millions of kids' books via the
-  // free Google Books API). Set to false to show only your own shelf.
+  // free Google Books API)
   liveLibrary: true,
 
-  // Words that block a comment from being posted (add your own):
+  // Words that block a comment from being posted:
   blockedWords: ["stupid","dumb","idiot","hate you","shut up","ugly","loser",
     "kill","butt","poop","fart","crap","sucks","damn","hell","sexy","drugs"]
 };
 
-/* ── Filter labels (edit or add — keys must match the books below) ── */
+/* ── Filter labels ── */
 const GRADE_LABELS  = { "K-2":"K–2", "3-5":"3–5", "6-8":"6–8" };
 const FORMAT_LABELS = { picture:"🖼️ Picture book", graphic:"🎨 Graphic novel", chapter:"📗 Chapter book", novel:"📚 Novel" };
 const GENRE_LABELS  = { fantasy:"Fantasy", scifi:"Sci-fi", adventure:"Adventure", humor:"Funny", realistic:"Real life",
@@ -528,15 +510,7 @@ const CULTURE_LABELS = { black:"Black heroes", latino:"Latino heroes", chinese:"
   middleeastern:"Middle Eastern culture", native:"Native American culture", african:"African culture", filipino:"Filipino culture", disability:"Disability heroes" };
 
 /* ═══════════════════════════════════════════════════════════════
-   THE BOOKSHELF — add as many books as you like! Copy any block
-   and change the details. Field guide:
-   id: unique short name (no spaces)     f: picture / graphic / chapter / novel
-   g: grade bands it fits                gen: genres (see GENRE_LABELS keys)
-   cul: culture tags (or [])             set: space / magic / past / city / nature / school
-   hero: animal / kid / powers / robot / athlete / scientist
-   kw: hidden search words for the "dream book" search (girl, dragons…)
-   isbn: OPTIONAL 13-digit ISBN. With it, the cover loads instantly;
-         without it, the site looks the cover up by title + author.
+   THE BOOKSHELF
 ═══════════════════════════════════════════════════════════════ */
 const BOOKS = [
 /* ——— Picture books (K–2) ——— */
@@ -979,7 +953,7 @@ const BOOKS = [
 {id:"breadwinner", t:"The Breadwinner", a:"Deborah Ellis", f:"novel", g:["6-8"], ages:"10–14", gen:["realistic"], cul:["middleeastern"], set:["city"], hero:["kid"], kw:"girl afghanistan disguise boy market family father brave", d:"When her father is arrested in Taliban-ruled Kabul, eleven-year-old Parvana cuts her hair and works the market disguised as a boy to feed her family. Courage, page after page."}
 ];
 /* ═══════════════════════════════════════════════════════════════
-   APP LOGIC — you shouldn't need to edit below this line
+   APP LOGIC
 ═══════════════════════════════════════════════════════════════ */
 "use strict";
 
@@ -1114,7 +1088,7 @@ async function mountCover(holder, book){
   }
 }
 
-/* ═══════════ REVIEWS (Firebase if configured, else this device) ═══════════ */
+/* ═══════════ REVIEWS ═══════════ */
 const Reviews = {
   db: null, shared: false, uid: null, summary: {},   // summary: {bookId:{sum,count}}
 
@@ -1211,7 +1185,7 @@ const myRatings = {
   unmark(id){ const m = store.get("bb_my_v1", {}); delete m[id]; store.set("bb_my_v1", m); }
 };
 
-/* ═══════════ DREAM-BOOK SEARCH (no AI needed — a big synonym map) ═══════════ */
+/* ═══════════ DREAM-BOOK SEARCH ═══════════ */
 const STOP = new Set(("a an the and or of in on for with about to i me my is are was want like love need some any " +
   "book books story stories read reading main character characters kid kids child children please find good great " +
   "that has where who featuring feature protagonist hero year old grade").split(" "));
